@@ -37,7 +37,12 @@ const adminAuthController = {
   async check(req, res) {
     res.json({
       status: 'success',
-      data: { id: req.admin.id, name: req.admin.name, email: req.admin.email, role: req.admin.role },
+      data: {
+        id: req.admin.id,
+        name: req.admin.name,
+        email: req.admin.email,
+        role: req.admin.role,
+      },
     });
   },
 };
