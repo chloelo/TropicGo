@@ -68,6 +68,7 @@
 
 - JWT 登入，token 過期自動導回登入頁，登入後回到原本的頁面
 - 產品管理、優惠券管理（新增、編輯、刪除）
+- 圖庫：上傳圖片或貼網址匯入（存到 Cloudinary，自動縮圖），產品從圖庫挑圖；還有產品在使用的圖片不能刪除
 - 梯次管理：新增出發日期與名額、開關報名；有人報名後鎖定日期，名額不能低於已報名人數
 - 訂單管理（查看訂單、更新訂單狀態；取消訂單時釋出名額）
 - 兩種角色：管理員（完整權限）、示範帳號（唯讀，後端也會擋下寫入請求）
@@ -99,6 +100,7 @@
 - TypeORM + PostgreSQL，資料表結構以 migration 管理
 - 建立訂單在 transaction 內以 `SELECT ... FOR UPDATE` 依固定順序鎖定梯次再檢查名額，同時下單也不會超賣
 - Zod 驗證請求內容（必填、長度、格式），錯誤訊息回傳繁體中文
+- Multer 接收上傳檔案，轉傳到 Cloudinary（圖片儲存、縮圖、CDN）
 - JWT 驗證、bcrypt 密碼加密
 - OpenAPI 3 規格（[backend/openapi.yaml](backend/openapi.yaml)），以 Swagger UI 提供線上 API 文件
 
@@ -107,6 +109,7 @@
 - 前端：Vercel
 - 後端：Render（Docker）
 - 資料庫：Neon（PostgreSQL）
+- 圖片：Cloudinary
 - 監控：UptimeRobot 定時呼叫健康檢查
 
 ## 架構
@@ -118,7 +121,8 @@
   │
   └─ API（Render）   Express，Docker 容器
         │
-        └─ PostgreSQL（Neon）
+        ├─ PostgreSQL（Neon）
+        └─ Cloudinary     圖片儲存與 CDN
 
 UptimeRobot ── 每 5 分鐘呼叫 /healthcheck
 ```
@@ -129,7 +133,8 @@ API 規格採 spec-first：先寫 `backend/openapi.yaml`，前端用它產生型
 
 - **helmet**：設定安全相關的 HTTP 標頭
 - **CORS 白名單**：只允許指定的前端網域呼叫 API
-- **Rate limit**：登入每 15 分鐘 5 次；建立訂單、驗證優惠碼每分鐘 20 次
+- **Rate limit**：登入每 15 分鐘 5 次；建立訂單、驗證優惠碼、上傳圖片每分鐘 20 次
+- **檔案上傳**：只收 jpg、png、webp（不收可夾帶 script 的 SVG），單張 5MB 以內；Cloudinary 會再檢查內容是不是真的圖片。產品只能使用圖庫裡的圖片網址
 - **角色權限**：示範帳號的寫入請求由後端回 403，不只是前端隱藏按鈕
 - **輸入檢查**：路由參數 UUID 格式檢查；請求內容以 Zod schema 驗證 Email、電話、UUID 格式、字串長度與訂單人數上限，長度上限對齊資料庫欄位，不合格的輸入回 400 而不是寫入資料庫時才失敗
 - **錯誤處理**：預期外的錯誤只寫入 log，不把資料庫細節回傳給前端
@@ -194,6 +199,7 @@ TropicGo/
 │   ├── routes/          路由
 │   ├── schemas/         請求內容的驗證規則（Zod）
 │   ├── scripts/         seed、重設密碼
+│   ├── utils/           共用函式（Cloudinary 圖片上傳等）
 │   ├── openapi.yaml     API 規格
 │   └── Dockerfile
 ├── frontend/            Vue 3 前端

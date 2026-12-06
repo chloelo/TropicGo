@@ -12,6 +12,7 @@
   import { useFavorites } from '@/composables/use-favorites'
   import { formatCurrency, formatDate } from '@/utils/format'
   import { HERO_IMAGES } from '@/utils/hero-images'
+  import { imageUrl } from '@/utils/image-url'
   import { setPageTitle } from '@/utils/page-title'
   import { sanitizeHtml } from '@/utils/sanitize-html'
 
@@ -31,8 +32,10 @@
   const departureSelectRef = ref<HTMLSelectElement | null>(null)
   const mainImageRef = ref<HTMLImageElement | null>(null)
 
-  const activeImage = computed(() => tour.value?.images[activeImageIndex.value]?.url)
-  const coverImage = computed(() => tour.value?.images[0]?.url)
+  const activeImage = computed(() =>
+    imageUrl(tour.value?.images[activeImageIndex.value]?.url, { width: 1200, aspectRatio: '3:2' }),
+  )
+  const coverImage = computed(() => imageUrl(tour.value?.images[0]?.url, { width: 1200 }))
   const safeDescription = computed(() => sanitizeHtml(tour.value?.description ?? ''))
   const subtotal = computed(() => (Number(quantity.value) || 0) * (tour.value?.price ?? 0))
 
@@ -165,11 +168,12 @@
         <div class="flex flex-wrap -mx-[15px]">
           <div class="w-full lg:w-7/12 px-[15px]">
             <div class="mt-[30px] lg:-mt-[70px] mb-4">
+              <!-- 固定 3:2：直圖、橫圖混在一起時，切換圖片不會讓下方內容跳動 -->
               <img
                 ref="mainImageRef"
                 :src="activeImage"
                 :alt="tour.title"
-                class="w-full h-auto block"
+                class="w-full aspect-[3/2] object-cover block"
               />
               <div
                 v-if="tour.images && tour.images.length > 1"
@@ -186,7 +190,7 @@
                   @click="activeImageIndex = index"
                 >
                   <img
-                    :src="img.url"
+                    :src="imageUrl(img.url, { width: 160, aspectRatio: '1:1' })"
                     class="w-full h-full object-cover"
                     alt=""
                   />
