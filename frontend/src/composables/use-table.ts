@@ -1,4 +1,4 @@
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { PaginationMeta } from '@/api/tropicgo-api'
 
 /**
@@ -25,5 +25,12 @@ export function useTable<T>(
     }
   }
 
-  return { data, page, totalPages, loading, load }
+  /** 直接給 n-data-table 的 pagination（搭配 remote），換頁時向後端載入那一頁 */
+  const pagination = computed(() => ({
+    page: page.value,
+    pageCount: totalPages.value,
+    onUpdatePage: (p: number) => load(p),
+  }))
+
+  return { data, page, totalPages, loading, load, pagination }
 }

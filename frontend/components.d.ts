@@ -18,6 +18,7 @@ declare module 'vue' {
     CheckoutFormStep: typeof import('./src/components/front/CheckoutFormStep.vue')['default']
     DemoLock: typeof import('./src/components/admin/DemoLock.vue')['default']
     DeparturesDialog: typeof import('./src/components/admin/DeparturesDialog.vue')['default']
+    FormDialogFooter: typeof import('./src/components/admin/FormDialogFooter.vue')['default']
     HeroBanner: typeof import('./src/components/front/HeroBanner.vue')['default']
     MediaLibrary: typeof import('./src/components/admin/MediaLibrary.vue')['default']
     NAlert: typeof import('naive-ui')['NAlert']

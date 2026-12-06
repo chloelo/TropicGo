@@ -1,19 +1,15 @@
 <script setup lang="ts">
-  import { computed, h, onMounted, ref } from 'vue'
-  import {
-    NButton,
-    NSpace,
-    useDialog as useNaiveDialog,
-    useMessage,
-    type DataTableColumns,
-  } from 'naive-ui'
+  import { h, onMounted, ref } from 'vue'
+  import { NButton, NSpace, useMessage, type DataTableColumns } from 'naive-ui'
   import { api } from '@/api/client'
   import type { Media } from '@/api/tropicgo-api'
   import DemoLock from '@/components/admin/DemoLock.vue'
+  import { useConfirmDelete } from '@/composables/use-confirm-delete'
   import { useTable } from '@/composables/use-table'
   import { useAdminAuthStore } from '@/stores/admin-auth'
   import { apiErrorMessage } from '@/utils/api-error'
   import { formatDateTime } from '@/utils/format'
+  import { tableButton, tableDeleteButton } from '@/utils/table-buttons'
   import { imageUrl } from '@/utils/image-url'
 
   // 跟後端 middlewares/uploadImage.js 的限制一致。前端先檢查，不合格的檔案不用上傳就能看到錯誤
@@ -37,7 +33,7 @@
   const selected = defineModel<string[]>('selected', { default: () => [] })
 
   const message = useMessage()
-  const naiveDialog = useNaiveDialog()
+  const confirmDelete = useConfirmDelete()
   const authStore = useAdminAuthStore()
 
   const {
@@ -46,6 +42,7 @@
     totalPages,
     loading,
     load,
+    pagination,
   } = useTable<Media>(async (p) => {
     const { data } = await api.admin.adminGetMediaList({ page: p })
     return { data: data.data, meta: data.meta }
@@ -138,24 +135,19 @@
   }
 
   function handleDelete(media: Media) {
-    naiveDialog.error({
+    confirmDelete({
       title: '刪除圖片',
       content: '確定要刪除這張圖片嗎？刪除後無法復原。',
-      positiveText: '刪除',
-      negativeText: '取消',
-      onPositiveClick: async () => {
-        try {
-          await api.admin.adminDeleteMedia(media.id)
-          message.success('刪除成功')
-          // 刪掉這頁最後一張時退回上一頁，不要停在空白頁
-          const targetPage =
-            mediaList.value.length === 1 && page.value > 1 ? page.value - 1 : page.value
-          await load(targetPage)
-        } catch (error) {
-          // 400 是後端的業務規則錯誤，例如「還有產品在使用」，訊息會列出產品名稱
-          message.error(apiErrorMessage(error, '刪除失敗，請稍後再試', [400]))
-        }
+      request: () => api.admin.adminDeleteMedia(media.id),
+      onSuccess: () => {
+        // 刪掉這頁最後一張時退回上一頁，不要停在空白頁
+        const targetPage =
+          mediaList.value.length === 1 && page.value > 1 ? page.value - 1 : page.value
+        return load(targetPage)
       },
+      errorFallback: '刪除失敗，請稍後再試',
+      // 400 是後端的業務規則錯誤，例如「還有產品在使用」，訊息會列出產品名稱
+      showServerMessageFor: [400],
     })
   }
 
@@ -214,35 +206,12 @@
       render: (row) =>
         h(NSpace, null, {
           default: () => [
-            h(
-              NButton,
-              { size: 'small', type: 'primary', ghost: true, onClick: () => copyUrl(row) },
-              { default: () => '複製網址' },
-            ),
-            h(DemoLock, null, {
-              default: () =>
-                h(
-                  NButton,
-                  {
-                    size: 'small',
-                    type: 'error',
-                    ghost: true,
-                    disabled: authStore.isDemo,
-                    onClick: () => handleDelete(row),
-                  },
-                  { default: () => '刪除' },
-                ),
-            }),
+            tableButton('複製網址', () => copyUrl(row)),
+            tableDeleteButton(() => handleDelete(row)),
           ],
         }),
     },
   ]
-
-  const pagination = computed(() => ({
-    page: page.value,
-    pageCount: totalPages.value,
-    onUpdatePage: (p: number) => load(p),
-  }))
 </script>
 
 <template>

@@ -1,27 +1,21 @@
 <script setup lang="ts">
   import { computed, h, ref, watch } from 'vue'
   import dayjs from 'dayjs'
-  import {
-    NButton,
-    NSpace,
-    NSwitch,
-    NTag,
-    useDialog as useNaiveDialog,
-    useMessage,
-    type DataTableColumns,
-  } from 'naive-ui'
+  import { NButton, NSpace, NSwitch, NTag, useMessage, type DataTableColumns } from 'naive-ui'
   import { api } from '@/api/client'
   import type { Tour, TourDeparture } from '@/api/tropicgo-api'
   import { useAdminAuthStore } from '@/stores/admin-auth'
   import DemoLock from '@/components/admin/DemoLock.vue'
+  import { useConfirmDelete } from '@/composables/use-confirm-delete'
   import { apiErrorMessage } from '@/utils/api-error'
   import { formatDate, getTaipeiToday, toLocalDateString } from '@/utils/format'
+  import { tableButton, tableDeleteButton } from '@/utils/table-buttons'
 
   const props = defineProps<{ tour: Tour | null }>()
   const show = defineModel<boolean>('show', { required: true })
 
   const message = useMessage()
-  const naiveDialog = useNaiveDialog()
+  const confirmDelete = useConfirmDelete()
   const authStore = useAdminAuthStore()
 
   // 梯次的規則錯誤（已有人報名、名額不足等）顯示後端的說明
@@ -129,21 +123,16 @@
   }
 
   function handleDelete(departure: TourDeparture) {
-    naiveDialog.error({
+    confirmDelete({
       title: '刪除梯次',
       content: `確定要刪除 ${formatDate(departure.departure_date)} 出發的梯次嗎？`,
-      positiveText: '刪除',
-      negativeText: '取消',
-      onPositiveClick: async () => {
-        try {
-          await api.admin.adminDeleteDeparture(departure.id)
-          message.success('刪除成功')
-          if (editingId.value === departure.id) resetForm()
-          await load()
-        } catch (error) {
-          message.error(apiErrorMessage(error, '刪除失敗，可改為關閉報名', SHOW_BAD_REQUEST))
-        }
+      request: () => api.admin.adminDeleteDeparture(departure.id),
+      onSuccess: () => {
+        if (editingId.value === departure.id) resetForm()
+        return load()
       },
+      errorFallback: '刪除失敗，可改為關閉報名',
+      showServerMessageFor: SHOW_BAD_REQUEST,
     })
   }
 
@@ -192,34 +181,11 @@
       render: (row) =>
         h(NSpace, null, {
           default: () => [
-            h(DemoLock, null, {
-              default: () =>
-                h(
-                  NButton,
-                  {
-                    size: 'small',
-                    type: 'primary',
-                    ghost: true,
-                    disabled: authStore.isDemo || isClosed(row),
-                    onClick: () => startEdit(row),
-                  },
-                  { default: () => '編輯' },
-                ),
+            tableButton('編輯', () => startEdit(row), {
+              demoLocked: true,
+              disabled: isClosed(row),
             }),
-            h(DemoLock, null, {
-              default: () =>
-                h(
-                  NButton,
-                  {
-                    size: 'small',
-                    type: 'error',
-                    ghost: true,
-                    disabled: authStore.isDemo,
-                    onClick: () => handleDelete(row),
-                  },
-                  { default: () => '刪除' },
-                ),
-            }),
+            tableDeleteButton(() => handleDelete(row)),
           ],
         }),
     },
