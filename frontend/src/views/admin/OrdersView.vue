@@ -1,14 +1,16 @@
 <script setup lang="ts">
   import { computed, h, onMounted, ref } from 'vue'
-  import { NButton, NTag, useMessage, type DataTableColumns, type SelectOption } from 'naive-ui'
+  import { NTag, useMessage, type DataTableColumns, type SelectOption } from 'naive-ui'
   import { api } from '@/api/client'
   import { apiErrorMessage } from '@/utils/api-error'
   import { useAdminAuthStore } from '@/stores/admin-auth'
   import type { Order } from '@/api/tropicgo-api'
+  import FormDialogFooter from '@/components/admin/FormDialogFooter.vue'
   import { useDialog } from '@/composables/use-dialog'
   import { useTable } from '@/composables/use-table'
   import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
   import { paymentLabel } from '@/utils/payment'
+  import { tableButton } from '@/utils/table-buttons'
 
   type OrderStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'COMPLETED'
 
@@ -43,9 +45,9 @@
   const {
     data: orders,
     page,
-    totalPages,
     loading,
     load,
+    pagination,
   } = useTable<Order>(async (p) => {
     const { data } = await api.admin.adminGetOrders({ page: p })
     return { data: data.data, meta: data.meta }
@@ -109,21 +111,9 @@
     {
       title: '操作',
       key: 'actions',
-      // 列表上的動作按鈕：綠色外框和文字，跟產品、優惠券的編輯按鈕一致
-      render: (row) =>
-        h(
-          NButton,
-          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row) },
-          { default: () => '查看明細' },
-        ),
+      render: (row) => tableButton('查看明細', () => openDetail(row)),
     },
   ]
-
-  const pagination = computed(() => ({
-    page: page.value,
-    pageCount: totalPages.value,
-    onUpdatePage: (p: number) => load(p),
-  }))
 </script>
 
 <template>
@@ -215,33 +205,12 @@
       </template>
 
       <template #footer>
-        <n-space justify="end">
-          <!-- 示範帳號：訂單狀態唯讀，只留關閉 -->
-          <n-button
-            v-if="authStore.isDemo"
-            type="primary"
-            ghost
-            @click="closeDialog"
-          >
-            關閉
-          </n-button>
-          <template v-else>
-            <n-button
-              type="primary"
-              ghost
-              @click="closeDialog"
-            >
-              取消
-            </n-button>
-            <n-button
-              type="primary"
-              :loading="updating"
-              @click="handleUpdateStatus"
-            >
-              更新狀態
-            </n-button>
-          </template>
-        </n-space>
+        <FormDialogFooter
+          :loading="updating"
+          submit-text="更新狀態"
+          @cancel="closeDialog"
+          @submit="handleUpdateStatus"
+        />
       </template>
     </n-modal>
   </n-card>

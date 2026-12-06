@@ -5,7 +5,6 @@
     NImage,
     NSpace,
     NTag,
-    useDialog as useNaiveDialog,
     useMessage,
     type DataTableColumns,
     type FormInst,
@@ -18,19 +17,22 @@
   import type { Region, Tour, TourInput, TourUpdate } from '@/api/tropicgo-api'
   import DemoLock from '@/components/admin/DemoLock.vue'
   import DeparturesDialog from '@/components/admin/DeparturesDialog.vue'
+  import FormDialogFooter from '@/components/admin/FormDialogFooter.vue'
   import MediaLibrary from '@/components/admin/MediaLibrary.vue'
   import RichTextEditor from '@/components/admin/RichTextEditor.vue'
+  import { useConfirmDelete } from '@/composables/use-confirm-delete'
   import { useDialog } from '@/composables/use-dialog'
   import { useTable } from '@/composables/use-table'
   import { changedFields } from '@/utils/changed-fields'
   import { DEPARTURE_CITIES, isDepartureCity, type DepartureCity } from '@/utils/departure-city'
   import { formatCurrency } from '@/utils/format'
   import { imageUrl } from '@/utils/image-url'
+  import { tableButton, tableDeleteButton } from '@/utils/table-buttons'
   import { normalizeRichText } from '@/utils/rich-text'
 
   const message = useMessage()
   const authStore = useAdminAuthStore()
-  const naiveDialog = useNaiveDialog()
+  const confirmDelete = useConfirmDelete()
 
   const regions = ref<Region[]>([])
   const regionOptions = computed(() => regions.value.map((r) => ({ label: r.name, value: r.id })))
@@ -38,9 +40,9 @@
   const {
     data: tours,
     page,
-    totalPages,
     loading,
     load,
+    pagination,
   } = useTable<Tour>(async (p) => {
     const { data } = await api.admin.adminGetTours({ page: p })
     return { data: data.data, meta: data.meta }
@@ -213,22 +215,12 @@
   }
 
   function handleDelete(tour: Tour) {
-    // 刪除不能復原：用「危險」類型（紅色圖示和刪除鈕）；取消鈕維持灰色，畫面上只有刪除鈕有顏色
-    // （灰色的焦點、hover 樣式在 utils/naive-theme.ts）
-    naiveDialog.error({
+    confirmDelete({
       title: '刪除產品',
       content: `確定要刪除「${tour.title}」嗎？`,
-      positiveText: '刪除',
-      negativeText: '取消',
-      onPositiveClick: async () => {
-        try {
-          await api.admin.adminDeleteTour(tour.id)
-          message.success('刪除成功')
-          await load(page.value)
-        } catch (error) {
-          message.error(apiErrorMessage(error, '刪除失敗，此產品可能已有訂單使用，可改為下架'))
-        }
-      },
+      request: () => api.admin.adminDeleteTour(tour.id),
+      onSuccess: () => load(page.value),
+      errorFallback: '刪除失敗，此產品可能已有訂單使用，可改為下架',
     })
   }
 
@@ -268,41 +260,13 @@
       render: (row) =>
         h(NSpace, null, {
           default: () => [
-            // 列表上的動作按鈕：綠色外框和文字（後台的 primary 是綠色）
-            h(
-              NButton,
-              { size: 'small', type: 'primary', ghost: true, onClick: () => openEdit(row) },
-              { default: () => (authStore.isDemo ? '檢視' : '編輯') },
-            ),
-            h(
-              NButton,
-              { size: 'small', type: 'primary', ghost: true, onClick: () => openDepartures(row) },
-              { default: () => '梯次' },
-            ),
-            h(DemoLock, null, {
-              default: () =>
-                h(
-                  NButton,
-                  {
-                    size: 'small',
-                    type: 'error',
-                    ghost: true,
-                    disabled: authStore.isDemo,
-                    onClick: () => handleDelete(row),
-                  },
-                  { default: () => '刪除' },
-                ),
-            }),
+            tableButton(authStore.isDemo ? '檢視' : '編輯', () => openEdit(row)),
+            tableButton('梯次', () => openDepartures(row)),
+            tableDeleteButton(() => handleDelete(row)),
           ],
         }),
     },
   ]
-
-  const pagination = computed(() => ({
-    page: page.value,
-    pageCount: totalPages.value,
-    onUpdatePage: (p: number) => load(p),
-  }))
 </script>
 
 <template>
@@ -329,13 +293,17 @@
     />
 
     <!-- 最高到視窗高度減上下各 40px：標題和底部按鈕固定，只有中間內容捲動，內容再多按鈕也不會被推出畫面。
-         寬 800px：編輯器沿用前台字級，過窄時標題容易斷行；窄螢幕左右各保留 16px -->
+         寬 800px：編輯器沿用前台字級，過窄時標題容易斷行；窄螢幕左右各保留 16px。
+         點遮罩不關閉：避免誤點外面就遺失已填寫的內容。
+         不自動聚焦第一個欄位：關閉時焦點會回到開啟彈窗的按鈕，若空的必填欄位正聚焦中，會觸發 blur 驗證，關閉前閃出錯誤訊息 -->
     <n-modal
       v-model:show="showDialog"
       preset="card"
       :title="dialogOptions.title"
       style="width: 800px; max-width: calc(100vw - 32px); max-height: calc(100vh - 80px)"
       content-scrollable
+      :mask-closable="false"
+      :auto-focus="false"
     >
       <n-form
         ref="formRef"
@@ -529,35 +497,13 @@
       </n-form>
 
       <template #footer>
-        <n-space justify="end">
-          <!-- 示範帳號：表單唯讀，只留關閉 -->
-          <n-button
-            v-if="authStore.isDemo"
-            type="primary"
-            ghost
-            @click="closeDialog"
-          >
-            關閉
-          </n-button>
-          <template v-else>
-            <n-button
-              type="primary"
-              ghost
-              @click="closeDialog"
-            >
-              取消
-            </n-button>
-            <!-- 編輯時沒有修改任何欄位就不能儲存 -->
-            <n-button
-              type="primary"
-              :loading="submitting"
-              :disabled="isEdit && !isDirty"
-              @click="handleSubmit"
-            >
-              儲存
-            </n-button>
-          </template>
-        </n-space>
+        <!-- 編輯時沒有修改任何欄位就不能儲存 -->
+        <FormDialogFooter
+          :loading="submitting"
+          :submit-disabled="isEdit && !isDirty"
+          @cancel="closeDialog"
+          @submit="handleSubmit"
+        />
       </template>
     </n-modal>
 
