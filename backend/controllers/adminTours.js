@@ -52,8 +52,19 @@ const adminToursController = {
   // POST /api/admin/tours
   async postTour(req, res, next) {
     const {
-      title, region_id, summary, description, content, unit, departure_city, min_group_size,
-      origin_price, price, is_popular, is_enabled, images,
+      title,
+      region_id,
+      summary,
+      description,
+      content,
+      unit,
+      departure_city,
+      min_group_size,
+      origin_price,
+      price,
+      is_popular,
+      is_enabled,
+      images,
     } = req.body;
 
     const regionRepo = dataSource.getRepository('Region');
@@ -65,7 +76,15 @@ const adminToursController = {
 
     const tourRepo = dataSource.getRepository('Tour');
     const tour = await tourRepo.save({
-      title, summary, description, content, unit, departure_city, min_group_size, origin_price, price,
+      title,
+      summary,
+      description,
+      content,
+      unit,
+      departure_city,
+      min_group_size,
+      origin_price,
+      price,
       is_popular: Boolean(is_popular),
       is_enabled: is_enabled === undefined ? true : Boolean(is_enabled),
       region: { id: region_id },
@@ -92,8 +111,19 @@ const adminToursController = {
     if (!existing) return next(appError(400, '行程不存在'));
 
     const {
-      title, region_id, summary, description, content, unit, departure_city, min_group_size,
-      origin_price, price, is_popular, is_enabled, images,
+      title,
+      region_id,
+      summary,
+      description,
+      content,
+      unit,
+      departure_city,
+      min_group_size,
+      origin_price,
+      price,
+      is_popular,
+      is_enabled,
+      images,
     } = req.body;
 
     const regionRepo = dataSource.getRepository('Region');
@@ -104,7 +134,15 @@ const adminToursController = {
     }
 
     await tourRepo.update(id, {
-      title, summary, description, content, unit, departure_city, min_group_size, origin_price, price,
+      title,
+      summary,
+      description,
+      content,
+      unit,
+      departure_city,
+      min_group_size,
+      origin_price,
+      price,
       is_popular: Boolean(is_popular),
       is_enabled: Boolean(is_enabled),
       region: { id: region_id },

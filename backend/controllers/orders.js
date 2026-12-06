@@ -11,8 +11,14 @@ const ordersController = {
   // POST /api/orders
   async postOrder(req, res, next) {
     const {
-      customer_name, customer_email, customer_phone, customer_address,
-      payment_method, message, coupon_code, items,
+      customer_name,
+      customer_email,
+      customer_phone,
+      customer_address,
+      payment_method,
+      message,
+      coupon_code,
+      items,
     } = req.body;
 
     try {
