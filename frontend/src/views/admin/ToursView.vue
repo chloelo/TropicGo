@@ -15,16 +15,18 @@
   import { api } from '@/api/client'
   import { apiErrorMessage } from '@/utils/api-error'
   import { useAdminAuthStore } from '@/stores/admin-auth'
-  import type { Region, Tour, TourInput } from '@/api/tropicgo-api'
+  import type { Region, Tour, TourInput, TourUpdate } from '@/api/tropicgo-api'
   import DemoLock from '@/components/admin/DemoLock.vue'
   import DeparturesDialog from '@/components/admin/DeparturesDialog.vue'
   import MediaLibrary from '@/components/admin/MediaLibrary.vue'
   import RichTextEditor from '@/components/admin/RichTextEditor.vue'
   import { useDialog } from '@/composables/use-dialog'
   import { useTable } from '@/composables/use-table'
+  import { changedFields } from '@/utils/changed-fields'
   import { DEPARTURE_CITIES, isDepartureCity, type DepartureCity } from '@/utils/departure-city'
   import { formatCurrency } from '@/utils/format'
   import { imageUrl } from '@/utils/image-url'
+  import { normalizeRichText } from '@/utils/rich-text'
 
   const message = useMessage()
   const authStore = useAdminAuthStore()
@@ -103,6 +105,14 @@
     showPicker.value = false
   }
 
+  // 編輯時打開表單的原始資料，用來判斷有沒有修改、送出時只送修改的欄位；新增時是 null
+  const original = ref<(TourForm & { images: string[] }) | null>(null)
+  const isDirty = computed(
+    () =>
+      original.value !== null &&
+      Object.keys(changedFields(original.value, { ...form, images: images.value })).length > 0,
+  )
+
   function removeImage(url: string) {
     images.value = images.value.filter((item) => item !== url)
   }
@@ -131,17 +141,19 @@
     editingId.value = null
     Object.assign(form, emptyForm())
     images.value = []
+    original.value = null
     openDialog({ title: '新增產品' })
   }
 
   function openEdit(tour: Tour) {
     isEdit.value = true
     editingId.value = tour.id
-    Object.assign(form, {
+    const values: TourForm = {
       title: tour.title,
       region_id: tour.region.id,
       summary: tour.summary,
-      description: tour.description,
+      // 先轉成編輯器輸出的寫法，內容改了再改回原樣時才會判定為沒有修改
+      description: normalizeRichText(tour.description),
       content: tour.content,
       unit: tour.unit,
       departure_city: isDepartureCity(tour.departure_city) ? tour.departure_city : null,
@@ -150,8 +162,10 @@
       price: tour.price,
       is_popular: tour.is_popular,
       is_enabled: tour.is_enabled,
-    })
+    }
+    Object.assign(form, values)
     images.value = tour.images.map((img) => img.url)
+    original.value = { ...values, images: [...images.value] }
     // 示範帳號一樣打開表單，但整張唯讀，可以看到完整內容
     openDialog({ title: authStore.isDemo ? '檢視產品' : '編輯產品' })
   }
@@ -172,8 +186,9 @@
 
     submitting.value = true
     try {
-      if (isEdit.value && editingId.value) {
-        await api.admin.adminUpdateTour(editingId.value, payload)
+      if (isEdit.value && editingId.value && original.value) {
+        const changes: TourUpdate = changedFields(original.value, payload)
+        await api.admin.adminUpdateTour(editingId.value, changes)
         message.success('更新成功')
       } else {
         await api.admin.adminCreateTour(payload)
@@ -532,9 +547,11 @@
             >
               取消
             </n-button>
+            <!-- 編輯時沒有修改任何欄位就不能儲存 -->
             <n-button
               type="primary"
               :loading="submitting"
+              :disabled="isEdit && !isDirty"
               @click="handleSubmit"
             >
               儲存

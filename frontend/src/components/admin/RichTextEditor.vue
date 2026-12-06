@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { watch } from 'vue'
   import { EditorContent, useEditor, type ChainedCommands, type Editor } from '@tiptap/vue-3'
-  import StarterKit from '@tiptap/starter-kit'
+  import { richTextExtensions } from '@/utils/rich-text'
 
   const props = defineProps<{
     modelValue: string
@@ -18,21 +18,7 @@
   const editor = useEditor({
     content: props.modelValue,
     editable: !props.disabled,
-    extensions: [
-      StarterKit.configure({
-        // 與前台產品頁一致，內文標題使用 h3、h4
-        heading: { levels: [3, 4] },
-        // 停用工具列未提供的功能，避免透過快捷鍵或 Markdown 語法產生前台未定義樣式的標籤
-        code: false,
-        codeBlock: false,
-        horizontalRule: false,
-        link: false,
-        strike: false,
-        underline: false,
-        // 停用結尾自動補上的空段落，避免前台多出空白
-        trailingNode: false,
-      }),
-    ],
+    extensions: richTextExtensions,
     editorProps: {
       attributes: {
         class: 'rich-text min-h-40 px-3 py-2 outline-none',

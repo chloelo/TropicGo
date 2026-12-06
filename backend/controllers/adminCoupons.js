@@ -41,25 +41,22 @@ const adminCouponsController = {
     res.status(201).json({ status: 'success', data: coupon });
   },
 
-  // PUT /api/admin/coupons/:id
-  async putCoupon(req, res, next) {
+  // PATCH /api/admin/coupons/:id
+  async patchCoupon(req, res, next) {
     const { id } = req.params;
     const couponRepo = dataSource.getRepository('Coupon');
     const existing = await couponRepo.findOneBy({ id });
     if (!existing) return next(appError(400, '優惠券不存在'));
 
-    const { title, code, percent, due_date, is_enabled } = req.body;
+    // validateBody 已經拿掉 schema 沒定義的欄位，剩下的都是 Coupon 本身的欄位，可以直接拿來更新
+    const changes = req.body;
 
-    const codeTaken = await couponRepo.findOneBy({ code });
-    if (codeTaken && codeTaken.id !== id) return next(appError(400, '此優惠碼已存在'));
+    if (changes.code !== undefined) {
+      const codeTaken = await couponRepo.findOneBy({ code: changes.code });
+      if (codeTaken && codeTaken.id !== id) return next(appError(400, '此優惠碼已存在'));
+    }
 
-    await couponRepo.update(id, {
-      title,
-      code,
-      percent,
-      due_date,
-      is_enabled: Boolean(is_enabled),
-    });
+    if (Object.keys(changes).length) await couponRepo.update(id, changes);
 
     const updated = await couponRepo.findOneBy({ id });
     res.json({ status: 'success', data: updated });

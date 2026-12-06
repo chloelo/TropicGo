@@ -103,56 +103,37 @@ const adminToursController = {
     res.status(201).json({ status: 'success', data: created });
   },
 
-  // PUT /api/admin/tours/:id
-  async putTour(req, res, next) {
+  // PATCH /api/admin/tours/:id
+  async patchTour(req, res, next) {
     const { id } = req.params;
     const tourRepo = dataSource.getRepository('Tour');
     const existing = await tourRepo.findOneBy({ id });
     if (!existing) return next(appError(400, '行程不存在'));
 
-    const {
-      title,
-      region_id,
-      summary,
-      description,
-      content,
-      unit,
-      departure_city,
-      min_group_size,
-      origin_price,
-      price,
-      is_popular,
-      is_enabled,
-      images,
-    } = req.body;
+    // validateBody 已經拿掉 schema 沒定義的欄位，剩下的都是 Tour 本身的欄位，可以直接拿來更新
+    const { region_id, images, ...changes } = req.body;
 
-    const regionRepo = dataSource.getRepository('Region');
-    const region = await regionRepo.findOneBy({ id: region_id });
-    if (!region) return next(appError(400, '地區不存在'));
-    if (!(await allImagesInLibrary(images))) {
+    if (region_id !== undefined) {
+      const region = await dataSource.getRepository('Region').findOneBy({ id: region_id });
+      if (!region) return next(appError(400, '地區不存在'));
+      changes.region = { id: region_id };
+    }
+    if (images !== undefined && !(await allImagesInLibrary(images))) {
       return next(appError(400, '有圖片不在圖庫中，請重新選擇'));
     }
 
-    await tourRepo.update(id, {
-      title,
-      summary,
-      description,
-      content,
-      unit,
-      departure_city,
-      min_group_size,
-      origin_price,
-      price,
-      is_popular: Boolean(is_popular),
-      is_enabled: Boolean(is_enabled),
-      region: { id: region_id },
+    // 換圖片是先刪掉舊的再寫入新的，跟產品欄位包在同一個 transaction：
+    // 中途失敗時全部 rollback，不會留下改到一半、或圖片被清空的產品
+    await dataSource.transaction(async (manager) => {
+      if (Object.keys(changes).length) await manager.getRepository('Tour').update(id, changes);
+      if (images !== undefined) {
+        const tourImageRepo = manager.getRepository('TourImage');
+        await tourImageRepo.delete({ tour: { id } });
+        await tourImageRepo.save(
+          images.map((url, index) => ({ url, sort_order: index, tour: { id } })),
+        );
+      }
     });
-
-    const tourImageRepo = dataSource.getRepository('TourImage');
-    await tourImageRepo.delete({ tour: { id } });
-    await tourImageRepo.save(
-      images.map((url, index) => ({ url, sort_order: index, tour: { id } })),
-    );
 
     const updated = await tourRepo.findOne({
       where: { id },

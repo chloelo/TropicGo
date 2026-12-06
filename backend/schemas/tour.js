@@ -2,13 +2,13 @@ const { z } = require('zod');
 const { requiredString, integer } = require('./common');
 const { OWN_URL_PREFIX } = require('../utils/imageStorage');
 
-// 每個行程的圖片上限，跟前端挑圖視窗的上限、openapi.yaml 的 TourInput.images.maxItems 要一致
+// 每個行程的圖片上限，跟前端挑圖視窗的上限、openapi.yaml 的 TourInput、TourUpdate 的 images.maxItems 要一致
 const MAX_IMAGES = 6;
 
-// 出發城市的選項，跟 openapi.yaml 的 TourInput.departure_city enum 要一致
+// 出發城市的選項，跟 openapi.yaml 的 TourInput、TourUpdate 的 departure_city enum 要一致
 const DEPARTURE_CITIES = ['台北', '桃園', '台中', '高雄'];
 
-// POST、PUT /api/admin/tours，長度上限跟 entities/Tour.js、TourImage.js 的欄位長度一致
+// POST /api/admin/tours，長度上限跟 entities/Tour.js、TourImage.js 的欄位長度一致
 const tourSchema = z.object({
   title: requiredString({ required: '請輸入行程名稱', max: 100, tooLong: '行程名稱最多 100 字' }),
   region_id: z.guid({ error: '請選擇地區' }),
@@ -36,4 +36,7 @@ const tourSchema = z.object({
     .max(MAX_IMAGES, `每個行程最多 ${MAX_IMAGES} 張圖片`),
 });
 
-module.exports = { tourSchema };
+// PATCH /api/admin/tours/:id：只檢查有送的欄位，images 有送的話整批替換
+const tourUpdateSchema = tourSchema.partial();
+
+module.exports = { tourSchema, tourUpdateSchema };
