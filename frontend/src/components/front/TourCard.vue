@@ -2,6 +2,7 @@
   import { useRouter } from 'vue-router'
   import type { Tour } from '@/api/tropicgo-api'
   import { formatCurrency } from '@/utils/format'
+  import { imageUrl } from '@/utils/image-url'
   import { REGION_BG } from '@/utils/region'
 
   const props = defineProps<{ tour: Tour }>()
@@ -23,7 +24,7 @@
     <div class="relative">
       <div class="relative aspect-[4/3] overflow-hidden">
         <img
-          :src="tour.images[0]?.url"
+          :src="imageUrl(tour.images[0]?.url, { width: 800 })"
           :alt="tour.title"
           loading="lazy"
           class="w-full h-full object-cover group-hover:scale-120 transition-transform duration-500 ease-[ease-in-out]"

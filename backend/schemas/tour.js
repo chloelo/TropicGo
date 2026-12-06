@@ -1,5 +1,9 @@
 const { z } = require('zod');
 const { requiredString, integer } = require('./common');
+const { OWN_URL_PREFIX } = require('../utils/imageStorage');
+
+// 每個行程的圖片上限，跟前端挑圖視窗的上限、openapi.yaml 的 TourInput.images.maxItems 要一致
+const MAX_IMAGES = 6;
 
 // 出發城市的選項，跟 openapi.yaml 的 TourInput.departure_city enum 要一致
 const DEPARTURE_CITIES = ['台北', '桃園', '台中', '高雄'];
@@ -18,16 +22,18 @@ const tourSchema = z.object({
   price: integer('優惠價格式錯誤').min(0, '優惠價格式錯誤'),
   is_popular: z.boolean({ error: '熱門推薦格式錯誤' }).optional(),
   is_enabled: z.boolean({ error: '上架狀態格式錯誤' }).optional(),
+  // 只接受自己 Cloudinary 帳號的網址；網址是否真的在圖庫裡，由 controller 查資料庫確認
   images: z
     .array(
       requiredString({
         required: '請至少提供一張圖片',
         max: 2048,
         tooLong: '圖片網址最多 2048 字',
-      }),
+      }).refine((url) => url.startsWith(OWN_URL_PREFIX), '請從圖庫選擇圖片'),
       { error: '請至少提供一張圖片' },
     )
-    .min(1, '請至少提供一張圖片'),
+    .min(1, '請至少提供一張圖片')
+    .max(MAX_IMAGES, `每個行程最多 ${MAX_IMAGES} 張圖片`),
 });
 
 module.exports = { tourSchema };

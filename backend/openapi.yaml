@@ -18,6 +18,7 @@ tags:
   - name: Admin Departures
   - name: Admin Coupons
   - name: Admin Orders
+  - name: Admin Media
 
 components:
   securitySchemes:
@@ -180,7 +181,9 @@ components:
         images:
           type: array
           minItems: 1
-          # 圖片網址，也可以是前端 public 底下的路徑，例如 /images/products/bali-01.jpg
+          # 跟 backend/schemas/tour.js 的 MAX_IMAGES 要一致
+          maxItems: 6
+          # 圖庫（/admin/media）裡的圖片網址，第一張是封面
           items: { type: string, minLength: 1, maxLength: 2048 }
 
     Coupon:
@@ -292,6 +295,22 @@ components:
               departure_id: { type: string, format: uuid }
               # 跟 backend/schemas/order.js 的 MAX_QUANTITY 要一致
               quantity: { type: integer, minimum: 1, maximum: 20 }
+
+    Media:
+      type: object
+      required: [id, public_id, url, width, height, bytes, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        # Cloudinary 上的檔案 ID（含資料夾）
+        public_id: { type: string, example: tropicgo-dev/abc123 }
+        url:
+          type: string
+          example: https://res.cloudinary.com/demo/image/upload/v1/tropicgo-dev/abc123.jpg
+        width: { type: integer }
+        height: { type: integer }
+        # 檔案大小（bytes），上傳時已縮到最寬 1600px
+        bytes: { type: integer }
+        created_at: { type: string, format: date-time }
 
     PaginationMeta:
       type: object
@@ -992,6 +1011,119 @@ paths:
                     required: [data]
                     properties:
                       data: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/media:
+    get:
+      tags: [Admin Media]
+      operationId: adminGetMediaList
+      summary: 圖庫列表（分頁，新的在前）
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    required: [data, meta]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Media' }
+                      meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Admin Media]
+      operationId: adminUploadMedia
+      summary: 上傳圖片到圖庫
+      description: 只收 jpg、png、webp，最大 5MB，一次一張。上傳時會縮到最寬 1600px
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        '201':
+          description: 上傳成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/Media' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/media/import:
+    post:
+      tags: [Admin Media]
+      operationId: adminImportMedia
+      summary: 從網址匯入圖片到圖庫
+      description: 由 Cloudinary 從網址抓圖存一份，例如 Unsplash 的圖片網址（images.unsplash.com/...），不是網頁網址。格式限制同上傳
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri, maxLength: 2048, example: https://images.unsplash.com/photo-xxx }
+      responses:
+        '201':
+          description: 匯入成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/Media' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/media/{id}:
+    delete:
+      tags: [Admin Media]
+      operationId: adminDeleteMedia
+      summary: 刪除圖庫圖片（還有行程在使用則會被擋下）
+      description: 同時刪除 Cloudinary 上的檔案
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 刪除成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }

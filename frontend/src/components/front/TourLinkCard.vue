@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import type { Tour } from '@/api/tropicgo-api'
   import { formatCurrency } from '@/utils/format'
+  import { imageUrl } from '@/utils/image-url'
 
   defineProps<{ tour: Tour }>()
 </script>
@@ -11,7 +12,7 @@
   <div class="flex flex-col bg-white shadow-[0_2px_4px_0_rgba(0,0,0,0.075)] mb-6">
     <div class="h-[185px] overflow-hidden">
       <img
-        :src="tour.images[0]?.url"
+        :src="imageUrl(tour.images[0]?.url, { width: 800 })"
         :alt="tour.title"
         loading="lazy"
         class="w-full h-full object-cover"

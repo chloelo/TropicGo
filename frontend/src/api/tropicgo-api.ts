@@ -167,7 +167,10 @@ export interface TourInput {
   price: number
   is_popular?: boolean
   is_enabled?: boolean
-  /** @minItems 1 */
+  /**
+   * @maxItems 6
+   * @minItems 1
+   */
   images: string[]
 }
 
@@ -272,6 +275,20 @@ export interface OrderInput {
      */
     quantity: number
   }[]
+}
+
+export interface Media {
+  /** @format uuid */
+  id: string
+  /** @example "tropicgo-dev/abc123" */
+  public_id: string
+  /** @example "https://res.cloudinary.com/demo/image/upload/v1/tropicgo-dev/abc123.jpg" */
+  url: string
+  width: number
+  height: number
+  bytes: number
+  /** @format date-time */
+  created_at: string
 }
 
 export interface PaginationMeta {
@@ -1072,6 +1089,121 @@ export class Api<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         body: data,
         secure: true,
         type: ContentType.Json,
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Admin Media
+     * @name AdminGetMediaList
+     * @summary 圖庫列表（分頁，新的在前）
+     * @request GET:/admin/media
+     * @secure
+     */
+    adminGetMediaList: (
+      query?: {
+        /** @default 1 */
+        page?: number
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        SuccessResponse & {
+          data: Media[]
+          meta: PaginationMeta
+        },
+        ErrorResponse
+      >({
+        path: `/admin/media`,
+        method: 'GET',
+        query: query,
+        secure: true,
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * @description 只收 jpg、png、webp，最大 5MB，一次一張。上傳時會縮到最寬 1600px
+     *
+     * @tags Admin Media
+     * @name AdminUploadMedia
+     * @summary 上傳圖片到圖庫
+     * @request POST:/admin/media
+     * @secure
+     */
+    adminUploadMedia: (
+      data: {
+        /** @format binary */
+        image: File
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        SuccessResponse & {
+          data: Media
+        },
+        ErrorResponse
+      >({
+        path: `/admin/media`,
+        method: 'POST',
+        body: data,
+        secure: true,
+        type: ContentType.FormData,
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * @description 由 Cloudinary 從網址抓圖存一份，例如 Unsplash 的圖片網址（images.unsplash.com/...），不是網頁網址。格式限制同上傳
+     *
+     * @tags Admin Media
+     * @name AdminImportMedia
+     * @summary 從網址匯入圖片到圖庫
+     * @request POST:/admin/media/import
+     * @secure
+     */
+    adminImportMedia: (
+      data: {
+        /**
+         * @format uri
+         * @maxLength 2048
+         * @example "https://images.unsplash.com/photo-xxx"
+         */
+        url: string
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        SuccessResponse & {
+          data: Media
+        },
+        ErrorResponse
+      >({
+        path: `/admin/media/import`,
+        method: 'POST',
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * @description 同時刪除 Cloudinary 上的檔案
+     *
+     * @tags Admin Media
+     * @name AdminDeleteMedia
+     * @summary 刪除圖庫圖片（還有行程在使用則會被擋下）
+     * @request DELETE:/admin/media/{id}
+     * @secure
+     */
+    adminDeleteMedia: (id: string, params: RequestParams = {}) =>
+      this.request<SuccessResponse, ErrorResponse>({
+        path: `/admin/media/${id}`,
+        method: 'DELETE',
+        secure: true,
         format: 'json',
         ...params,
       }),

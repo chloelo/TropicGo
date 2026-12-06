@@ -98,6 +98,12 @@ const router = createRouter({
           meta: { title: '後台・產品管理' },
         },
         {
+          path: 'media',
+          name: 'admin-media',
+          component: () => import('@/views/admin/MediaView.vue'),
+          meta: { title: '後台・圖庫管理' },
+        },
+        {
           path: 'coupons',
           name: 'admin-coupons',
           component: () => import('@/views/admin/CouponsView.vue'),

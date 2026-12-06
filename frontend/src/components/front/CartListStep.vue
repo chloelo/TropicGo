@@ -5,6 +5,7 @@
   import { useToastStore } from '@/stores/toast'
   import { apiErrorMessage } from '@/utils/api-error'
   import { formatCurrency, formatDate } from '@/utils/format'
+  import { imageUrl } from '@/utils/image-url'
 
   /** 套用中的優惠券。驗證優惠碼的 API 不會回傳代碼本身，送出訂單時要用，所以把客人輸入的代碼一起存下來 */
   export interface AppliedCoupon {
@@ -88,7 +89,7 @@
         >
           <div class="pl-4">
             <img
-              :src="item.image"
+              :src="imageUrl(item.image, { width: 240 })"
               :alt="item.title"
               class="w-[120px] h-auto align-middle"
             />

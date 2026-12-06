@@ -8,6 +8,7 @@
   import { useFavorites } from '@/composables/use-favorites'
   import { formatCurrency } from '@/utils/format'
   import { HERO_IMAGES } from '@/utils/hero-images'
+  import { imageUrl } from '@/utils/image-url'
 
   const { favoriteIds, toggleFavorite } = useFavorites()
   const tours = ref<Tour[]>([])
@@ -60,7 +61,7 @@
               >
                 <div class="pl-4">
                   <img
-                    :src="tour.images[0]?.url"
+                    :src="imageUrl(tour.images[0]?.url, { width: 240 })"
                     :alt="tour.title"
                     class="w-[120px] h-auto align-middle"
                   />

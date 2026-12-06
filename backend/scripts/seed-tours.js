@@ -1,8 +1,10 @@
-// 產品範例資料（13 筆）。圖片是 frontend/public/images/products 裡的本地檔案，
+// 產品範例資料（13 筆）。images 是 frontend/public/images/products 裡的檔名，執行時會先上傳到
+// Cloudinary 並加進圖庫（已經在圖庫的不重複上傳），產品存的是圖庫網址。
 // 價格是含台灣來回機票的團費，天數和價格參考台灣旅行社同類行程的行情
 require('dotenv').config();
 const config = require('../config');
 const { dataSource } = require('../db/data-source');
+const { ensureSeedImages } = require('./seedImages');
 
 const TOURS = [
   {
@@ -21,8 +23,8 @@ const TOURS = [
     price: 33000,
     is_popular: true,
     images: [
-      '/images/products/bali-01.jpg',
-      '/images/products/bali-02.jpg',
+      'bali-01.jpg',
+      'bali-02.jpg',
     ],
   },
   {
@@ -43,8 +45,8 @@ const TOURS = [
     price: 138000,
     is_popular: false,
     images: [
-      '/images/products/mexico-01.jpg',
-      '/images/products/mexico-02.jpg',
+      'mexico-01.jpg',
+      'mexico-02.jpg',
     ],
   },
   {
@@ -65,8 +67,8 @@ const TOURS = [
     price: 175000,
     is_popular: true,
     images: [
-      '/images/products/kenya-01.jpg',
-      '/images/products/kenya-02.jpg',
+      'kenya-01.jpg',
+      'kenya-02.jpg',
     ],
   },
   {
@@ -85,7 +87,7 @@ const TOURS = [
     price: 86000,
     is_popular: false,
     images: [
-      '/images/products/cairns-01.jpg',
+      'cairns-01.jpg',
     ],
   },
   {
@@ -104,7 +106,7 @@ const TOURS = [
     price: 31000,
     is_popular: true,
     images: [
-      '/images/products/phuket-01.jpg',
+      'phuket-01.jpg',
     ],
   },
   {
@@ -125,7 +127,7 @@ const TOURS = [
     price: 148000,
     is_popular: false,
     images: [
-      '/images/products/cuba-01.jpg',
+      'cuba-01.jpg',
     ],
   },
   {
@@ -146,7 +148,7 @@ const TOURS = [
     price: 128000,
     is_popular: true,
     images: [
-      '/images/products/mauritius-01.jpg',
+      'mauritius-01.jpg',
     ],
   },
   {
@@ -167,7 +169,7 @@ const TOURS = [
     price: 68000,
     is_popular: false,
     images: [
-      '/images/products/fiji-01.jpg',
+      'fiji-01.jpg',
     ],
   },
   {
@@ -188,7 +190,7 @@ const TOURS = [
     price: 36000,
     is_popular: false,
     images: [
-      '/images/products/palawan-01.jpg',
+      'palawan-01.jpg',
     ],
   },
   {
@@ -211,7 +213,7 @@ const TOURS = [
     price: 208000,
     is_popular: true,
     images: [
-      '/images/products/brazil-01.jpg',
+      'brazil-01.jpg',
     ],
   },
   {
@@ -232,7 +234,7 @@ const TOURS = [
     price: 189000,
     is_popular: false,
     images: [
-      '/images/products/madagascar-01.jpg',
+      'madagascar-01.jpg',
     ],
   },
   {
@@ -253,8 +255,8 @@ const TOURS = [
     price: 165000,
     is_popular: true,
     images: [
-      '/images/products/tahiti-01.jpg',
-      '/images/products/tahiti-02.jpg',
+      'tahiti-01.jpg',
+      'tahiti-02.jpg',
     ],
   },
   {
@@ -273,8 +275,8 @@ const TOURS = [
     price: 89000,
     is_popular: true,
     images: [
-      '/images/products/egypt-01.jpg',
-      '/images/products/egypt-02.jpg',
+      'egypt-01.jpg',
+      'egypt-02.jpg',
     ],
   },
 ];
@@ -305,6 +307,16 @@ async function seed() {
   const regions = await regionRepo.find();
   const regionIdBySlug = Object.fromEntries(regions.map((r) => [r.slug, r.id]));
   const existingTours = await tourRepo.find();
+  const urlByFileName = await ensureSeedImages(
+    dataSource,
+    TOURS.flatMap((item) => item.images),
+  );
+  const toImages = (item, tourId) =>
+    item.images.map((fileName, index) => ({
+      url: urlByFileName[fileName],
+      sort_order: index,
+      tour: { id: tourId },
+    }));
 
   for (const item of TOURS) {
     const exists = existingTours.find((t) => baseTitle(t.title) === baseTitle(item.title));
@@ -323,9 +335,7 @@ async function seed() {
         region: { id: regionIdBySlug[item.region] },
       });
       await tourImageRepo.delete({ tour: { id: exists.id } });
-      await tourImageRepo.save(
-        item.images.map((url, index) => ({ url, sort_order: index, tour: { id: exists.id } })),
-      );
+      await tourImageRepo.save(toImages(item, exists.id));
       console.log(`= 已存在,整組同步更新: ${item.title}`);
       continue;
     }
@@ -344,9 +354,7 @@ async function seed() {
       region: { id: regionIdBySlug[item.region] },
     });
 
-    await tourImageRepo.save(
-      item.images.map((url, index) => ({ url, sort_order: index, tour: { id: tour.id } })),
-    );
+    await tourImageRepo.save(toImages(item, tour.id));
 
     console.log(`+ 新增: ${item.title}`);
   }

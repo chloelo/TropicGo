@@ -21,4 +21,13 @@ const publicWriteLimiter = rateLimit({
   message: limited('操作太頻繁，請稍後再試'),
 });
 
-module.exports = { loginLimiter, publicWriteLimiter };
+/** 後台圖片上傳、匯入：每個 IP 每分鐘最多 20 次，避免短時間內大量上傳耗盡 Cloudinary 免費額度 */
+const uploadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: limited('上傳太頻繁，請稍後再試'),
+});
+
+module.exports = { loginLimiter, publicWriteLimiter, uploadLimiter };
