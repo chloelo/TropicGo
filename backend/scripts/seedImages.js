@@ -1,5 +1,5 @@
 // seed 圖片：把 frontend/public/images/products 裡的範例圖片上傳到 Cloudinary 並加進圖庫。
-// 給 seed-tours.js 和 once/backfill-seed-images.js 共用
+// 給 seed/tours.js 和 once/backfill-seed-images.js 共用
 const fs = require('node:fs');
 const path = require('node:path');
 const imageStorage = require('../utils/imageStorage');

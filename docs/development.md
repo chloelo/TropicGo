@@ -1,53 +1,100 @@
 # 開發文件
 
-本機開發、常用指令、帳號密碼與正式環境的操作說明。
+從零開始在本機跑起專案，以及日常開發、正式環境的操作說明。第一次使用照著[第一次啟動](#第一次啟動)由上往下做即可。
 
 除非另外註明，指令都在專案根目錄執行。
 
 ## 目錄
 
-- [本機開發](#本機開發)
-- [環境變數](#環境變數)
+- [第一次啟動](#第一次啟動)
+- [平常開發](#平常開發)
 - [常用指令](#常用指令)
-- [資料庫 migration](#資料庫-migration)
+- [Seed 範例資料](#seed-範例資料)
+- [修改資料表（migration）](#修改資料表migration)
 - [梯次的規則](#梯次的規則)
 - [API 規格與 Swagger](#api-規格與-swagger)
 - [帳號與密碼](#帳號與密碼)
-- [正式環境](#正式環境)
+- [部署與正式環境](#部署與正式環境)
 
-## 本機開發
+## 第一次啟動
 
-### 環境需求
+### 1. 環境需求
 
 - Node.js 24（與 Render、Vercel 使用的版本相同）
 - Docker Desktop（本機 PostgreSQL）
+- Cloudinary 帳號（免費方案即可），用來存放圖片
 
-### 第一次啟動
+### 2. 安裝套件
 
 ```bash
-docker compose up -d postgres
-
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-
 npm --prefix backend ci
 npm --prefix frontend ci
-
-npm --prefix backend run seed
-npm --prefix backend run seed:tours
-npm --prefix backend run seed:departures
 ```
 
-`seed:tours` 會把範例圖片上傳到 Cloudinary，執行前要先在 `backend/.env` 填好 `CLOUDINARY_*`（見[環境變數](#環境變數)）。
-
-`.env` 的帳號密碼可以自行修改，但 `frontend/.env` 的 `VITE_DEMO_*` 要和 `backend/.env` 的 `DEMO_*` 一致，否則登入頁的「使用示範帳號登入」會失敗。
-
-### 平常開發
+### 3. 建立環境變數檔
 
 ```bash
-# 電腦重開機後要先開 Docker Desktop，再啟動資料庫
-docker compose up -d postgres
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
 
+`backend/.env` 至少要填 `CLOUDINARY_CLOUD_NAME`、`CLOUDINARY_API_KEY`、`CLOUDINARY_API_SECRET`（Cloudinary Console → Settings → API Keys），其他可以先用範例值。`frontend/.env` 的 `VITE_DEMO_*` 要和 `backend/.env` 的 `DEMO_*` 一致，否則登入頁的「使用示範帳號登入」會失敗。
+
+**後端（`backend/.env`）**
+
+| 變數 | 說明 |
+| --- | --- |
+| `PORT` | 後端 port，預設 8080 |
+| `NODE_ENV` | 正式環境設為 `production`，會啟用較嚴格的設定檢查 |
+| `DB_HOST`、`DB_PORT`、`DB_USERNAME`、`DB_PASSWORD`、`DB_DATABASE` | 資料庫連線，範例值對應 `docker-compose.yml` 的 postgres |
+| `DB_ENABLE_SSL` | 連線是否使用 SSL，Neon 要設為 `true` |
+| `DB_SYNCHRONIZE` | 固定為 `false`，資料表結構由 migration 管理 |
+| `JWT_SECRET` | JWT 簽章密鑰，正式環境至少 32 字元 |
+| `JWT_EXPIRES_DAY` | 登入有效期限，預設 `1d` |
+| `CORS_ORIGINS` | 允許呼叫 API 的前端網域，多個用逗號分隔 |
+| `API_DOCS_ENABLED` | 是否開啟 `/api-docs`。不設定時開發環境開啟、正式環境關閉 |
+| `ADMIN_EMAIL`、`ADMIN_PASSWORD` | 管理員帳密，只給 seed 和 reset-password 使用 |
+| `DEMO_EMAIL`、`DEMO_PASSWORD` | 示範帳號帳密，只給 seed 和 reset-password 使用 |
+| `CLOUDINARY_CLOUD_NAME`、`CLOUDINARY_API_KEY`、`CLOUDINARY_API_SECRET` | Cloudinary 帳號，圖庫上傳和 seed 範例圖片都會用到。`API_SECRET` 等於密碼 |
+| `CLOUDINARY_FOLDER` | 圖片存放的資料夾，本機 `tropicgo-dev`、正式環境 `tropicgo-prod`。本機和正式環境共用同一個帳號，分開資料夾才不會在本機刪到正式站的圖 |
+
+正式環境（`NODE_ENV=production`）缺少 `JWT_SECRET`、資料庫連線、`CORS_ORIGINS` 或 Cloudinary 設定時，伺服器會直接拒絕啟動。
+
+**前端（`frontend/.env`）**
+
+| 變數 | 說明 |
+| --- | --- |
+| `VITE_API_BASE_URL` | API 位址，結尾為 `/api` |
+| `VITE_SITE_URL` | 網站網址，用於分享預覽，結尾不加斜線 |
+| `VITE_DEMO_EMAIL`、`VITE_DEMO_PASSWORD` | 登入頁「使用示範帳號登入」的帳密，不設定就不顯示按鈕 |
+
+`VITE_` 開頭的變數會在 build 時寫進前端程式，任何人都看得到，不能放機密資料。示範帳號是唯讀的，所以可以放。
+
+### 4. 啟動資料庫
+
+先開 Docker Desktop，再啟動 PostgreSQL：
+
+```bash
+docker compose up -d postgres
+```
+
+### 5. 建立資料表
+
+不用另外執行。後端連線資料庫時會自動執行還沒跑過的 migration（`migrationsRun: true`），下一步的 seed 和啟動後端都會建好資料表。
+
+### 6. 建立範例資料
+
+```bash
+npm --prefix backend run seed
+```
+
+會依序建立基本資料（地區、優惠券、管理員和示範帳號）、產品（範例圖片會上傳到 Cloudinary）、未來 6 個月的梯次。可以重複執行，詳細說明見 [Seed 範例資料](#seed-範例資料)。
+
+### 7. 啟動前後端
+
+開兩個終端機分別執行：
+
+```bash
 npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
@@ -59,6 +106,18 @@ npm --prefix frontend run dev
 | API | http://localhost:8080/api |
 | API 文件 | http://localhost:8080/api-docs/ |
 
+後台用 `backend/.env` 的 `ADMIN_EMAIL`、`ADMIN_PASSWORD` 登入，或按「使用示範帳號登入」。
+
+## 平常開發
+
+```bash
+# 電腦重開機後要先開 Docker Desktop，再啟動資料庫
+docker compose up -d postgres
+
+npm --prefix backend run dev
+npm --prefix frontend run dev
+```
+
 ### 用 Docker 跑完整後端（選用）
 
 想確認 Docker 映像檔能正常運作時使用，平常開發不需要。
@@ -69,40 +128,6 @@ docker compose up -d --build backend
 
 會使用 `docker-compose.yml` 裡的環境變數，佔用 8080 port，要先停掉 `npm run dev` 的後端。
 
-## 環境變數
-
-範例與說明見 [backend/.env.example](../backend/.env.example)、[frontend/.env.example](../frontend/.env.example)。
-
-### 後端
-
-| 變數 | 說明 |
-| --- | --- |
-| `PORT` | 後端 port，預設 8080 |
-| `NODE_ENV` | 正式環境設為 `production`，會啟用較嚴格的設定檢查 |
-| `DB_HOST`、`DB_PORT`、`DB_USERNAME`、`DB_PASSWORD`、`DB_DATABASE` | 資料庫連線 |
-| `DB_ENABLE_SSL` | 連線是否使用 SSL，Neon 要設為 `true` |
-| `DB_SYNCHRONIZE` | 固定為 `false`，資料表結構由 migration 管理 |
-| `JWT_SECRET` | JWT 簽章密鑰，正式環境至少 32 字元 |
-| `JWT_EXPIRES_DAY` | 登入有效期限，預設 `1d` |
-| `CORS_ORIGINS` | 允許呼叫 API 的前端網域，多個用逗號分隔 |
-| `API_DOCS_ENABLED` | 是否開啟 `/api-docs`。不設定時開發環境開啟、正式環境關閉 |
-| `ADMIN_EMAIL`、`ADMIN_PASSWORD` | 管理員帳密，只給 seed 和 reset-password 使用 |
-| `DEMO_EMAIL`、`DEMO_PASSWORD` | 示範帳號帳密，只給 seed 和 reset-password 使用 |
-| `CLOUDINARY_CLOUD_NAME`、`CLOUDINARY_API_KEY`、`CLOUDINARY_API_SECRET` | Cloudinary 帳號（Console → Settings → API Keys），後台圖庫上傳圖片用。`API_SECRET` 等於密碼 |
-| `CLOUDINARY_FOLDER` | 圖片存放的資料夾，本機 `tropicgo-dev`、正式環境 `tropicgo-prod`。本機和正式環境共用同一個帳號，分開資料夾才不會在本機刪到正式站的圖 |
-
-正式環境（`NODE_ENV=production`）缺少 `JWT_SECRET`、資料庫連線、`CORS_ORIGINS` 或 Cloudinary 設定時，伺服器會直接拒絕啟動。
-
-### 前端
-
-| 變數 | 說明 |
-| --- | --- |
-| `VITE_API_BASE_URL` | API 位址，結尾為 `/api` |
-| `VITE_SITE_URL` | 網站網址，用於分享預覽，結尾不加斜線 |
-| `VITE_DEMO_EMAIL`、`VITE_DEMO_PASSWORD` | 登入頁「使用示範帳號登入」的帳密，不設定就不顯示按鈕 |
-
-`VITE_` 開頭的變數會在 build 時寫進前端程式，任何人都看得到，不能放機密資料。示範帳號是唯讀的，所以可以放。
-
 ## 常用指令
 
 ### 後端（`npm --prefix backend run <指令>`，或在 `backend/` 裡 `npm run <指令>`）
@@ -111,13 +136,10 @@ docker compose up -d --build backend
 | --- | --- |
 | `dev` | 啟動開發伺服器，修改程式會自動重啟 |
 | `start` | 以一般模式啟動，修改程式不會自動重啟 |
-| `seed` | 建立初始資料：地區、優惠券、管理員和示範帳號。已存在的資料不會改動 |
-| `seed:tours` | 同步產品範例資料。**會覆蓋既有產品、刪除不在範例裡的產品**，見下方說明。範例圖片會先上傳到 Cloudinary 圖庫 |
-| `seed:departures` | 幫上架中的產品補上未來 6 個月的梯次，見下方說明 |
+| `seed` | 建立範例資料，見 [Seed 範例資料](#seed-範例資料) |
+| `seed:neon` | 對正式資料庫執行 `seed`，見[對正式資料庫執行指令](#對正式資料庫執行指令) |
 | `reset-password -- admin`／`-- demo` | 把帳號密碼重設成 `.env` 裡的值 |
-| `seed:neon` | 對正式資料庫執行 `seed`，見[正式環境](#正式環境) |
-| `seed:departures:neon` | 對正式資料庫執行 `seed:departures`，見[正式環境](#正式環境) |
-| `reset-password:neon -- admin`／`-- demo` | 重設正式環境的帳號密碼，見[正式環境](#正式環境) |
+| `reset-password:neon -- admin`／`-- demo` | 重設正式環境的帳號密碼 |
 | `migration:generate -- db/migrations/<名稱>` | 依 entity 的變更產生 migration |
 | `migration:run` | 執行還沒跑過的 migration |
 | `migration:revert` | 還原最後一個 migration |
@@ -135,28 +157,36 @@ docker compose up -d --build backend
 | `lint` | ESLint 檢查並自動修正 |
 | `format` | Prettier 格式化 |
 
-### seed:tours 的注意事項
+## Seed 範例資料
 
-`seed:tours` 會把資料庫的產品同步成 `backend/scripts/seed-tours.js` 裡的範例資料：
+`npm run seed` 的入口是 `backend/scripts/seed/index.js`，依序執行三個步驟，每個步驟都可以重複執行：
+
+| 步驟 | 檔案 | 做的事 |
+| --- | --- | --- |
+| 1. 基本資料 | `seed/base.js` | 地區、優惠券、管理員和示範帳號。只建立不存在的資料，已存在的不會改動 |
+| 2. 產品 | `seed/tours.js` | 把產品同步成範例資料，範例圖片先上傳到 Cloudinary 圖庫（已上傳的不重複上傳）。**會覆蓋和刪除資料**，見下方說明 |
+| 3. 梯次 | `seed/departures.js` | 幫上架中的產品補上未來 6 個月的梯次。只新增，不修改或刪除 |
+
+### 產品步驟會覆蓋資料
 
 - 已存在的產品，欄位和圖片會整組被覆蓋
 - 不在範例裡的產品會被刪除（有訂單引用的保留）
 
-因此在後台新增或修改過的產品，執行後都會不見。連到本機以外的資料庫時，指令會拒絕執行；必須加上 `--allow-remote` 才會執行，正式環境上線後不應再使用。
+因此在後台新增或修改過的產品，執行後都會不見。連到本機以外的資料庫時會**跳過這個步驟**，其他步驟照常執行；確定要執行必須加上 `--allow-remote`（例如 `npm run seed:neon -- --allow-remote`），正式環境上線後不應再使用。
 
-### seed:departures 的說明
+### 梯次步驟的規則
 
-`seed:departures` 會幫上架中的產品補上梯次，範圍是下個月起的 6 個月，每個月 1 團：
+範圍是下個月起的 6 個月，每個月 1 團：
 
 - 出發日在週三到週六輪流，名額在 20、25、30 人輪流，每個產品固定同一組
-- 只新增，不修改或刪除；某個月份已經有梯次（包含後台新增、關閉報名的），就跳過那個月
-- 可以重複執行，每隔幾個月執行一次，就會補滿到 6 個月後
+- 某個月份已經有梯次（包含後台新增、關閉報名的），就跳過那個月
+- 每隔幾個月執行一次，就會補滿到 6 個月後
 
 不想讓某個月出團時，在後台把那一團改成「關閉報名」，不要刪除；刪除後那個月沒有梯次，下次執行又會補回來。
 
-## 資料庫 migration
+## 修改資料表（migration）
 
-資料表結構由 migration 管理（`DB_SYNCHRONIZE=false`）。後端連線資料庫時會自動執行還沒跑過的 migration（`migrationsRun: true`），所以部署和 seed 前都不用另外執行。
+資料表結構由 migration 管理（`DB_SYNCHRONIZE=false`），後端連線時會自動執行還沒跑過的 migration，部署和 seed 前都不用另外執行。
 
 修改資料表的流程：
 
@@ -241,7 +271,7 @@ npm --prefix backend run reset-password -- admin
 
 改 email 後執行 `seed` 會建立新帳號，舊帳號仍會留在資料庫。
 
-## 正式環境
+## 部署與正式環境
 
 ### 服務
 
@@ -250,6 +280,7 @@ npm --prefix backend run reset-password -- admin
 | Vercel | 前端 | 根目錄 `frontend`，Vite preset，Node.js 24.x；`frontend/vercel.json` 讓所有路徑導回 `index.html` |
 | Render | 後端 | 根目錄 `backend`，Docker，Singapore，Free；健康檢查 `/healthcheck` |
 | Neon | PostgreSQL | Singapore，Postgres 18 |
+| Cloudinary | 圖片 | 與本機共用同一個帳號，正式環境用 `tropicgo-prod` 資料夾 |
 | UptimeRobot | 監控 | 每 5 分鐘呼叫 `/healthcheck`，同時讓 Render 免費方案不休眠。`/healthcheck` 不查資料庫，Neon 閒置時才能休眠、不耗用運算額度 |
 
 ### 部署
@@ -278,8 +309,7 @@ ADMIN_EMAIL、ADMIN_PASSWORD、DEMO_EMAIL、DEMO_PASSWORD
 
 | 指令（在 `backend/` 執行） | 說明 |
 | --- | --- |
-| `npm run seed:neon` | 建立缺少的初始資料，不會改動已存在的資料 |
-| `npm run seed:departures:neon` | 幫上架中的產品補上未來 6 個月的梯次，已有梯次的月份跳過。梯次功能上線後要先執行一次，正式站才有梯次可以報名；之後每隔幾個月執行一次 |
+| `npm run seed:neon` | 建立缺少的基本資料，並幫上架中的產品補上未來 6 個月的梯次。產品步驟會自動跳過，不會改動後台的產品資料。每隔幾個月執行一次，讓正式站一直有梯次可以報名 |
 | `npm run reset-password:neon -- admin` | 把正式環境的管理員密碼重設成 `.env.neon.local` 裡的值 |
 
 注意事項：
@@ -287,7 +317,7 @@ ADMIN_EMAIL、ADMIN_PASSWORD、DEMO_EMAIL、DEMO_PASSWORD
 - 這些指令會立刻改到正式資料
 - `.env.neon.local` 的密碼要保持和正式環境一致；寫錯的話，`reset-password:neon` 會把正式環境的密碼改成錯的值（修正檔案後再執行一次即可）
 - `.env.neon.local` 不存在時指令會直接報錯，不會改連其他資料庫
-- 不要對正式環境執行 `seed:tours`，後台修改過的產品會被覆蓋或刪除
+- 不要對正式環境加 `--allow-remote` 執行 seed，後台修改過的產品會被覆蓋或刪除
 
 ### Render 免費方案
 

@@ -1,7 +1,5 @@
-// 基本資料：地區、優惠券、管理員和示範帳號
-require('dotenv').config();
+// 基本資料：地區、優惠券、管理員和示範帳號。只建立不存在的資料，已存在的不會改動
 const bcrypt = require('bcryptjs');
-const { dataSource } = require('../db/data-source');
 
 const REGIONS = [
   { name: '亞洲', slug: 'asia' },
@@ -45,9 +43,8 @@ const ACCOUNTS = [
   },
 ];
 
-async function seed() {
-  await dataSource.initialize();
-
+/** @param {import('typeorm').DataSource} dataSource */
+async function run(dataSource) {
   const regionRepo = dataSource.getRepository('Region');
   for (const region of REGIONS) {
     const exists = await regionRepo.findOneBy({ slug: region.slug });
@@ -82,12 +79,6 @@ async function seed() {
     await adminRepo.save({ ...account, password: hashed });
     console.log(`+ 建立 ${account.role} 帳號：${account.email}`);
   }
-
-  await dataSource.destroy();
-  console.log('Seed 完成');
 }
 
-seed().catch((err) => {
-  console.error('Seed 失敗', err);
-  process.exit(1);
-});
+module.exports = { run };

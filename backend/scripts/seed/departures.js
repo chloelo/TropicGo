@@ -1,9 +1,6 @@
 // 梯次範例資料：幫上架中的產品補上未來 6 個月的梯次，每個月 1 團。
 // 只新增、不修改或刪除：哪個月份已經有梯次（包含後台新增、關閉報名的）就跳過那個月
-require('dotenv').config();
-const config = require('../config');
-const { dataSource } = require('../db/data-source');
-const { getTaipeiToday } = require('../utils/departures');
+const { getTaipeiToday } = require('../../utils/departures');
 
 const MONTHS_AHEAD = 6;
 // 出發日在週三到週六輪流：產品都是 5 天以上，這幾天出發都會涵蓋一個完整的週末
@@ -27,10 +24,8 @@ function upcomingMonths() {
   });
 }
 
-async function seed() {
-  await dataSource.initialize();
-  console.log(`資料庫：${config.get('db.host')}`);
-
+/** @param {import('typeorm').DataSource} dataSource */
+async function run(dataSource) {
   const tourRepo = dataSource.getRepository('Tour');
   const departureRepo = dataSource.getRepository('TourDeparture');
   const months = upcomingMonths();
@@ -67,11 +62,7 @@ async function seed() {
     );
   }
 
-  await dataSource.destroy();
-  console.log(`Seed departures 完成，共新增 ${total} 團`);
+  console.log(`共新增 ${total} 團`);
 }
 
-seed().catch((err) => {
-  console.error('Seed departures 失敗', err);
-  process.exit(1);
-});
+module.exports = { run };
