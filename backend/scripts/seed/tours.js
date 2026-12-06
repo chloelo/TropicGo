@@ -1,10 +1,7 @@
 // 產品範例資料（13 筆）。images 是 frontend/public/images/products 裡的檔名，執行時會先上傳到
 // Cloudinary 並加進圖庫（已經在圖庫的不重複上傳），產品存的是圖庫網址。
 // 價格是含台灣來回機票的團費，天數和價格參考台灣旅行社同類行程的行情
-require('dotenv').config();
-const config = require('../config');
-const { dataSource } = require('../db/data-source');
-const { ensureSeedImages } = require('./seedImages');
+const { ensureSeedImages } = require('../seedImages');
 
 const TOURS = [
   {
@@ -286,20 +283,9 @@ const TOURS = [
 const baseTitle = (title) => title.replace(/\s*(\d+|一)\s*日$/, '').replace(/\s+/g, '');
 
 // 會覆蓋既有產品、刪除不在 TOURS 裡的產品，後台修改過的資料都會不見。
-// 連到本機以外的資料庫（例如正式環境）時，必須加上 --allow-remote 才會執行
-const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', 'postgres'];
-
-async function seed() {
-  const dbHost = config.get('db.host');
-  if (!LOCAL_DB_HOSTS.includes(dbHost) && !process.argv.includes('--allow-remote')) {
-    console.error(
-      `已停止：目前連線的資料庫不是本機（${dbHost}），這個指令會覆蓋和刪除產品資料。確定要執行請加上 --allow-remote`,
-    );
-    process.exit(1);
-  }
-
-  await dataSource.initialize();
-
+// 連到本機以外的資料庫時要不要執行，由 seed/index.js 判斷
+/** @param {import('typeorm').DataSource} dataSource */
+async function run(dataSource) {
   const regionRepo = dataSource.getRepository('Region');
   const tourRepo = dataSource.getRepository('Tour');
   const tourImageRepo = dataSource.getRepository('TourImage');
@@ -377,12 +363,6 @@ async function seed() {
     await tourRepo.delete(tour.id);
     console.log(`- 已從資料集移除,刪除: ${tour.title}`);
   }
-
-  await dataSource.destroy();
-  console.log('Seed tours 完成');
 }
 
-seed().catch((err) => {
-  console.error('Seed tours 失敗', err);
-  process.exit(1);
-});
+module.exports = { run };

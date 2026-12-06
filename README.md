@@ -158,34 +158,7 @@ AI 主要負責依照決策撰寫程式、整理文件，以及提出可行的�
 
 ## 本機開發
 
-需要 Node.js 24 與 Docker Desktop。
-
-```bash
-# 1. 啟動資料庫
-docker compose up -d postgres
-
-# 2. 建立環境變數檔，再依需求修改帳號密碼
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-
-# 3. 安裝套件
-npm --prefix backend ci
-npm --prefix frontend ci
-
-# 4. 建立初始資料（地區、優惠券、帳號）、產品範例資料和梯次
-npm --prefix backend run seed
-npm --prefix backend run seed:tours
-npm --prefix backend run seed:departures
-
-# 5. 分別啟動後端和前端
-npm --prefix backend run dev
-npm --prefix frontend run dev
-```
-
-- 前台：http://localhost:5173
-- API 文件：http://localhost:8080/api-docs/
-
-常用指令、改密碼、正式環境操作等完整說明見 [docs/development.md](docs/development.md)。
+需要 Node.js 24、Docker Desktop 和 Cloudinary 帳號。安裝、環境變數、建立範例資料到啟動前後端的步驟，以及常用指令、部署說明，見 [docs/development.md](docs/development.md)。
 
 ## 專案結構
 
@@ -198,7 +171,7 @@ TropicGo/
 │   ├── middlewares/     驗證、權限、rate limit
 │   ├── routes/          路由
 │   ├── schemas/         請求內容的驗證規則（Zod）
-│   ├── scripts/         seed、重設密碼
+│   ├── scripts/         seed 範例資料、重設密碼
 │   ├── utils/           共用函式（Cloudinary 圖片上傳等）
 │   ├── openapi.yaml     API 規格
 │   └── Dockerfile
