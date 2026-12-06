@@ -1,7 +1,19 @@
+const { In } = require('typeorm');
 const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
 
 const PAGE_SIZE = 10;
+
+/**
+ * 確認產品的每張圖片都在圖庫裡。schema 只檢查網址開頭，
+ * 這裡擋掉已經從圖庫刪除、或是手動組出來的網址，避免產品存到雲端上不存在的圖
+ * @param {string[]} urls
+ */
+async function allImagesInLibrary(urls) {
+  const uniqueUrls = [...new Set(urls)];
+  const count = await dataSource.getRepository('Media').countBy({ url: In(uniqueUrls) });
+  return count === uniqueUrls.length;
+}
 
 const adminToursController = {
   // GET /api/admin/tours?page=1
@@ -11,7 +23,8 @@ const adminToursController = {
 
     const [tours, total] = await tourRepo.findAndCount({
       relations: { region: true, images: true },
-      order: { created_at: 'DESC' },
+      // 圖片要依 sort_order 排，第一張是封面；不指定的話資料庫回傳的順序不固定，編輯存檔時會把封面換掉
+      order: { created_at: 'DESC', images: { sort_order: 'ASC' } },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     });
@@ -27,7 +40,11 @@ const adminToursController = {
   async getTour(req, res, next) {
     const { id } = req.params;
     const tourRepo = dataSource.getRepository('Tour');
-    const tour = await tourRepo.findOne({ where: { id }, relations: { region: true, images: true } });
+    const tour = await tourRepo.findOne({
+      where: { id },
+      relations: { region: true, images: true },
+      order: { images: { sort_order: 'ASC' } },
+    });
     if (!tour) return next(appError(400, '行程不存在'));
     res.json({ status: 'success', data: tour });
   },
@@ -42,6 +59,9 @@ const adminToursController = {
     const regionRepo = dataSource.getRepository('Region');
     const region = await regionRepo.findOneBy({ id: region_id });
     if (!region) return next(appError(400, '地區不存在'));
+    if (!(await allImagesInLibrary(images))) {
+      return next(appError(400, '有圖片不在圖庫中，請重新選擇'));
+    }
 
     const tourRepo = dataSource.getRepository('Tour');
     const tour = await tourRepo.save({
@@ -59,6 +79,7 @@ const adminToursController = {
     const created = await tourRepo.findOne({
       where: { id: tour.id },
       relations: { region: true, images: true },
+      order: { images: { sort_order: 'ASC' } },
     });
     res.status(201).json({ status: 'success', data: created });
   },
@@ -78,6 +99,9 @@ const adminToursController = {
     const regionRepo = dataSource.getRepository('Region');
     const region = await regionRepo.findOneBy({ id: region_id });
     if (!region) return next(appError(400, '地區不存在'));
+    if (!(await allImagesInLibrary(images))) {
+      return next(appError(400, '有圖片不在圖庫中，請重新選擇'));
+    }
 
     await tourRepo.update(id, {
       title, summary, description, content, unit, departure_city, min_group_size, origin_price, price,
@@ -95,6 +119,7 @@ const adminToursController = {
     const updated = await tourRepo.findOne({
       where: { id },
       relations: { region: true, images: true },
+      order: { images: { sort_order: 'ASC' } },
     });
     res.json({ status: 'success', data: updated });
   },

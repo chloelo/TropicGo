@@ -38,6 +38,8 @@ npm --prefix backend run seed:tours
 npm --prefix backend run seed:departures
 ```
 
+`seed:tours` 會把範例圖片上傳到 Cloudinary，執行前要先在 `backend/.env` 填好 `CLOUDINARY_*`（見[環境變數](#環境變數)）。
+
 `.env` 的帳號密碼可以自行修改，但 `frontend/.env` 的 `VITE_DEMO_*` 要和 `backend/.env` 的 `DEMO_*` 一致，否則登入頁的「使用示範帳號登入」會失敗。
 
 ### 平常開發
@@ -86,8 +88,10 @@ docker compose up -d --build backend
 | `API_DOCS_ENABLED` | 是否開啟 `/api-docs`。不設定時開發環境開啟、正式環境關閉 |
 | `ADMIN_EMAIL`、`ADMIN_PASSWORD` | 管理員帳密，只給 seed 和 reset-password 使用 |
 | `DEMO_EMAIL`、`DEMO_PASSWORD` | 示範帳號帳密，只給 seed 和 reset-password 使用 |
+| `CLOUDINARY_CLOUD_NAME`、`CLOUDINARY_API_KEY`、`CLOUDINARY_API_SECRET` | Cloudinary 帳號（Console → Settings → API Keys），後台圖庫上傳圖片用。`API_SECRET` 等於密碼 |
+| `CLOUDINARY_FOLDER` | 圖片存放的資料夾，本機 `tropicgo-dev`、正式環境 `tropicgo-prod`。本機和正式環境共用同一個帳號，分開資料夾才不會在本機刪到正式站的圖 |
 
-正式環境（`NODE_ENV=production`）缺少 `JWT_SECRET`、資料庫連線或 `CORS_ORIGINS` 時，伺服器會直接拒絕啟動。
+正式環境（`NODE_ENV=production`）缺少 `JWT_SECRET`、資料庫連線、`CORS_ORIGINS` 或 Cloudinary 設定時，伺服器會直接拒絕啟動。
 
 ### 前端
 
@@ -108,7 +112,7 @@ docker compose up -d --build backend
 | `dev` | 啟動開發伺服器，修改程式會自動重啟 |
 | `start` | 以一般模式啟動，修改程式不會自動重啟 |
 | `seed` | 建立初始資料：地區、優惠券、管理員和示範帳號。已存在的資料不會改動 |
-| `seed:tours` | 同步產品範例資料。**會覆蓋既有產品、刪除不在範例裡的產品**，見下方說明 |
+| `seed:tours` | 同步產品範例資料。**會覆蓋既有產品、刪除不在範例裡的產品**，見下方說明。範例圖片會先上傳到 Cloudinary 圖庫 |
 | `seed:departures` | 幫上架中的產品補上未來 6 個月的梯次，見下方說明 |
 | `reset-password -- admin`／`-- demo` | 把帳號密碼重設成 `.env` 裡的值 |
 | `seed:neon` | 對正式資料庫執行 `seed`，見[正式環境](#正式環境) |
@@ -259,7 +263,7 @@ push 到 `main` 後，Vercel 和 Render 會自動部署。資料表 migration �
 
 ### 環境變數
 
-**Render（後端）**：`NODE_ENV=production`、`JWT_SECRET`（用 Render 的 Generate 產生）、`DB_HOST`、`DB_PORT`、`DB_USERNAME`、`DB_PASSWORD`、`DB_DATABASE`、`DB_ENABLE_SSL=true`、`DB_SYNCHRONIZE=false`、`CORS_ORIGINS=https://tropicgo.vercel.app`、`API_DOCS_ENABLED=true`
+**Render（後端）**：`NODE_ENV=production`、`JWT_SECRET`（用 Render 的 Generate 產生）、`DB_HOST`、`DB_PORT`、`DB_USERNAME`、`DB_PASSWORD`、`DB_DATABASE`、`DB_ENABLE_SSL=true`、`DB_SYNCHRONIZE=false`、`CORS_ORIGINS=https://tropicgo.vercel.app`、`API_DOCS_ENABLED=true`、`CLOUDINARY_CLOUD_NAME`、`CLOUDINARY_API_KEY`、`CLOUDINARY_API_SECRET`、`CLOUDINARY_FOLDER=tropicgo-prod`
 
 **Vercel（前端）**：`VITE_API_BASE_URL=https://tropicgo-api.onrender.com/api`、`VITE_SITE_URL=https://tropicgo.vercel.app`、`VITE_DEMO_EMAIL`、`VITE_DEMO_PASSWORD`
 
