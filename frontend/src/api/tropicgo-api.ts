@@ -174,6 +174,57 @@ export interface TourInput {
   images: string[]
 }
 
+export interface TourUpdate {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  title?: string
+  /** @format uuid */
+  region_id?: string
+  /**
+   * @minLength 1
+   * @maxLength 255
+   */
+  summary?: string
+  /** @minLength 1 */
+  description?: string
+  /**
+   * 費用包含（簡短條列）
+   * @minLength 1
+   */
+  content?: string
+  /**
+   * @minLength 1
+   * @maxLength 10
+   */
+  unit?: string
+  departure_city?: '台北' | '桃園' | '台中' | '高雄'
+  /**
+   * 成團人數
+   * @format int32
+   * @min 1
+   */
+  min_group_size?: number
+  /**
+   * @format int32
+   * @min 0
+   */
+  origin_price?: number
+  /**
+   * @format int32
+   * @min 0
+   */
+  price?: number
+  is_popular?: boolean
+  is_enabled?: boolean
+  /**
+   * @maxItems 6
+   * @minItems 1
+   */
+  images?: string[]
+}
+
 export interface Coupon {
   /** @format uuid */
   id: string
@@ -204,6 +255,27 @@ export interface CouponInput {
   percent: number
   /** @format date */
   due_date: string
+  is_enabled?: boolean
+}
+
+export interface CouponUpdate {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  title?: string
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  code?: string
+  /**
+   * @min 1
+   * @max 100
+   */
+  percent?: number
+  /** @format date */
+  due_date?: string
   is_enabled?: boolean
 }
 
@@ -803,11 +875,11 @@ export class Api<SecurityDataType extends unknown> extends HttpClient<SecurityDa
      *
      * @tags Admin Tours
      * @name AdminUpdateTour
-     * @summary 更新行程（圖片整批替換）
-     * @request PUT:/admin/tours/{id}
+     * @summary 修改行程（只送要改的欄位，圖片有送的話整批替換）
+     * @request PATCH:/admin/tours/{id}
      * @secure
      */
-    adminUpdateTour: (id: string, data: TourInput, params: RequestParams = {}) =>
+    adminUpdateTour: (id: string, data: TourUpdate, params: RequestParams = {}) =>
       this.request<
         SuccessResponse & {
           data: Tour
@@ -815,7 +887,7 @@ export class Api<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         ErrorResponse
       >({
         path: `/admin/tours/${id}`,
-        method: 'PUT',
+        method: 'PATCH',
         body: data,
         secure: true,
         type: ContentType.Json,
@@ -993,11 +1065,11 @@ export class Api<SecurityDataType extends unknown> extends HttpClient<SecurityDa
      *
      * @tags Admin Coupons
      * @name AdminUpdateCoupon
-     * @summary 更新優惠券
-     * @request PUT:/admin/coupons/{id}
+     * @summary 修改優惠券（只送要改的欄位）
+     * @request PATCH:/admin/coupons/{id}
      * @secure
      */
-    adminUpdateCoupon: (id: string, data: CouponInput, params: RequestParams = {}) =>
+    adminUpdateCoupon: (id: string, data: CouponUpdate, params: RequestParams = {}) =>
       this.request<
         SuccessResponse & {
           data: Coupon
@@ -1005,7 +1077,7 @@ export class Api<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         ErrorResponse
       >({
         path: `/admin/coupons/${id}`,
-        method: 'PUT',
+        method: 'PATCH',
         body: data,
         secure: true,
         type: ContentType.Json,

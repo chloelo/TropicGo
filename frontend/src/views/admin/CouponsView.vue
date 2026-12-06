@@ -13,10 +13,11 @@
   import { api } from '@/api/client'
   import { apiErrorMessage } from '@/utils/api-error'
   import { useAdminAuthStore } from '@/stores/admin-auth'
-  import type { Coupon, CouponInput } from '@/api/tropicgo-api'
+  import type { Coupon, CouponInput, CouponUpdate } from '@/api/tropicgo-api'
   import DemoLock from '@/components/admin/DemoLock.vue'
   import { useDialog } from '@/composables/use-dialog'
   import { useTable } from '@/composables/use-table'
+  import { changedFields } from '@/utils/changed-fields'
   import { formatDate, toLocalDateString } from '@/utils/format'
 
   const message = useMessage()
@@ -54,6 +55,20 @@
   // n-date-picker 用的是時間戳（ms），送出時再轉成後端要的日期字串
   const dueDateTimestamp = ref<number | null>(null)
 
+  // 表單目前的值；到期日轉成日期字串，跟原始資料比較時才不會因為時間戳的時分秒不同被當成修改
+  const currentValues = computed(() => ({
+    ...form,
+    due_date: dueDateTimestamp.value === null ? null : toLocalDateString(dueDateTimestamp.value),
+  }))
+
+  // 編輯時打開表單的原始資料，用來判斷有沒有修改、送出時只送修改的欄位；新增時是 null
+  const original = ref<typeof currentValues.value | null>(null)
+  const isDirty = computed(
+    () =>
+      original.value !== null &&
+      Object.keys(changedFields(original.value, currentValues.value)).length > 0,
+  )
+
   const rules: FormRules = {
     title: { required: true, message: '請輸入優惠券名稱', trigger: 'blur' },
     code: { required: true, message: '請輸入優惠碼', trigger: 'blur' },
@@ -67,6 +82,7 @@
     editingId.value = null
     Object.assign(form, emptyForm())
     dueDateTimestamp.value = null
+    original.value = null
     openDialog({ title: '新增優惠券' })
   }
 
@@ -80,6 +96,7 @@
       is_enabled: coupon.is_enabled,
     })
     dueDateTimestamp.value = coupon.due_date ? new Date(coupon.due_date).getTime() : null
+    original.value = { ...currentValues.value }
     // 示範帳號一樣打開表單，但整張唯讀，可以看到完整內容
     openDialog({ title: authStore.isDemo ? '檢視優惠券' : '編輯優惠券' })
   }
@@ -99,8 +116,9 @@
 
     submitting.value = true
     try {
-      if (isEdit.value && editingId.value) {
-        await api.admin.adminUpdateCoupon(editingId.value, payload)
+      if (isEdit.value && editingId.value && original.value) {
+        const changes: CouponUpdate = changedFields(original.value, payload)
+        await api.admin.adminUpdateCoupon(editingId.value, changes)
         message.success('更新成功')
       } else {
         await api.admin.adminCreateCoupon(payload)
@@ -291,9 +309,11 @@
             >
               取消
             </n-button>
+            <!-- 編輯時沒有修改任何欄位就不能儲存 -->
             <n-button
               type="primary"
               :loading="submitting"
+              :disabled="isEdit && !isDirty"
               @click="handleSubmit"
             >
               儲存
