@@ -404,7 +404,7 @@
           class="mb-12"
         />
         <div
-          class="description"
+          class="rich-text"
           v-html="safeDescription"
         />
       </div>
@@ -427,25 +427,3 @@
     </section>
   </main>
 </template>
-
-<style scoped>
-  /* 介紹是後台存的 HTML，base.css 把標題、段落的 margin 都歸零了，這裡補回來 */
-  .description :deep(h3) {
-    font-size: 28px;
-    font-weight: 500;
-    line-height: 1.2;
-    margin-bottom: 8px;
-  }
-
-  .description :deep(h4) {
-    font-size: 24px;
-    font-weight: 500;
-    line-height: 1.2;
-    margin-bottom: 8px;
-  }
-
-  .description :deep(p) {
-    line-height: 1.5;
-    margin-bottom: 16px;
-  }
-</style>

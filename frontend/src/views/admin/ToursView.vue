@@ -9,6 +9,7 @@
     useMessage,
     type DataTableColumns,
     type FormInst,
+    type FormItemInst,
     type FormRules,
   } from 'naive-ui'
   import { api } from '@/api/client'
@@ -18,6 +19,7 @@
   import DemoLock from '@/components/admin/DemoLock.vue'
   import DeparturesDialog from '@/components/admin/DeparturesDialog.vue'
   import MediaLibrary from '@/components/admin/MediaLibrary.vue'
+  import RichTextEditor from '@/components/admin/RichTextEditor.vue'
   import { useDialog } from '@/composables/use-dialog'
   import { useTable } from '@/composables/use-table'
   import { DEPARTURE_CITIES, isDepartureCity, type DepartureCity } from '@/utils/departure-city'
@@ -45,6 +47,13 @@
   const { showDialog, dialogOptions, openDialog, closeDialog } = useDialog()
 
   const formRef = ref<FormInst | null>(null)
+  const descriptionItemRef = ref<FormItemInst | null>(null)
+
+  // RichTextEditor 不是 Naive UI 表單元件，blur 時不會自動驗證，需手動觸發。
+  // 驗證失敗時 validate() 會 reject，錯誤訊息已顯示於欄位下方，不需另外處理
+  function validateDescription() {
+    descriptionItemRef.value?.validate({ trigger: 'blur' }).catch(() => {})
+  }
   const submitting = ref(false)
   const isEdit = ref(false)
   const editingId = ref<string | null>(null)
@@ -304,12 +313,13 @@
       remote
     />
 
-    <!-- 最高到視窗高度減上下各 40px：標題和底部按鈕固定，只有中間內容捲動，內容再多按鈕也不會被推出畫面 -->
+    <!-- 最高到視窗高度減上下各 40px：標題和底部按鈕固定，只有中間內容捲動，內容再多按鈕也不會被推出畫面。
+         寬 800px：編輯器沿用前台字級，過窄時標題容易斷行；窄螢幕左右各保留 16px -->
     <n-modal
       v-model:show="showDialog"
       preset="card"
       :title="dialogOptions.title"
-      style="width: 600px; max-height: calc(100vh - 80px)"
+      style="width: 800px; max-width: calc(100vw - 32px); max-height: calc(100vh - 80px)"
       content-scrollable
     >
       <n-form
@@ -350,15 +360,16 @@
           />
         </n-form-item>
         <n-form-item
+          ref="descriptionItemRef"
           label="完整介紹"
-          :label-props="{ for: 'tour-description' }"
+          :label-props="{ id: 'tour-description-label' }"
           path="description"
         >
-          <n-input
-            :input-props="{ id: 'tour-description' }"
-            v-model:value="form.description"
-            type="textarea"
-            :rows="4"
+          <RichTextEditor
+            v-model="form.description"
+            :disabled="authStore.isDemo"
+            labelledby="tour-description-label"
+            @blur="validateDescription"
           />
         </n-form-item>
         <n-form-item
