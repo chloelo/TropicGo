@@ -245,7 +245,7 @@ components:
 
     OrderItem:
       type: object
-      required: [id, title_snapshot, unit_price_snapshot, quantity, subtotal, departure]
+      required: [id, title_snapshot, unit_price_snapshot, quantity, subtotal, departure, tour]
       properties:
         id: { type: string, format: uuid }
         title_snapshot: { type: string }
@@ -260,6 +260,14 @@ components:
           properties:
             id: { type: string, format: uuid }
             departure_date: { type: string, format: date }
+        # 產品的單位和縮圖，用來顯示明細（名稱、價格以快照為準）
+        tour:
+          type: object
+          required: [id, unit, image]
+          properties:
+            id: { type: string, format: uuid }
+            unit: { type: string }
+            image: { type: string, nullable: true }
 
     Order:
       type: object
