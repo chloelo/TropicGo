@@ -75,8 +75,8 @@ Vue 3 SPA（Vercel） → Express API（Render, Docker） → PostgreSQL（Neon�
     <th>手機版</th>
   </tr>
   <tr>
-    <td width="77%"><img src="docs/screenshots/admin.png" alt="後台梯次管理：名額與已報名人數" width="100%"></td>
-    <td width="23%"><img src="docs/screenshots/mobile.png" alt="手機版產品頁：選擇出發日期" width="100%"></td>
+    <td width="75%"><img src="docs/screenshots/admin.png" alt="後台梯次管理：名額與已報名人數" width="100%"></td>
+    <td width="25%"><img src="docs/screenshots/mobile.png" alt="手機版產品頁：選擇出發日期" width="100%"></td>
   </tr>
 </table>
 
