@@ -2,6 +2,7 @@
   import { ref } from 'vue'
   import type { Order } from '@/api/tropicgo-api'
   import OrderContactInfo from '@/components/front/OrderContactInfo.vue'
+  import OrderDetails from '@/components/front/OrderDetails.vue'
 
   defineProps<{ order: Order }>()
 
@@ -33,6 +34,7 @@
         </div>
       </div>
       <n-collapse-transition :show="showOrder">
+        <OrderDetails :order="order" />
         <OrderContactInfo :order="order" />
       </n-collapse-transition>
     </div>

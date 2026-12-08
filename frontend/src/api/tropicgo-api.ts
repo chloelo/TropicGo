@@ -292,6 +292,12 @@ export interface OrderItem {
     /** @format date */
     departure_date: string
   } | null
+  tour: {
+    /** @format uuid */
+    id: string
+    unit: string
+    image: string | null
+  }
 }
 
 export interface Order {

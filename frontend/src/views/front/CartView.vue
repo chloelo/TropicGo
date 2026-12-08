@@ -9,7 +9,7 @@
   import HeroBanner from '@/components/front/HeroBanner.vue'
   import OrderCompleteStep from '@/components/front/OrderCompleteStep.vue'
   import OrderConfirmStep from '@/components/front/OrderConfirmStep.vue'
-  import { useCartStore, type CartItem } from '@/stores/cart'
+  import { useCartStore } from '@/stores/cart'
   import { useToastStore } from '@/stores/toast'
   import { apiErrorMessage } from '@/utils/api-error'
   import { HERO_IMAGES } from '@/utils/hero-images'
@@ -48,8 +48,6 @@
 
   // ---- Step 3、4：確認付款、完成訂單 ----
   const createdOrder = ref<Order | null>(null)
-  // 送出訂單後購物車會清空，先留一份給確認付款那一步顯示圖片和單位
-  const orderedItems = ref<CartItem[]>([])
   const paying = ref(false)
 
   // 表單驗證在 CheckoutFormStep 裡已經做完；這裡的檢查只是讓型別確定付款方式不是 null
@@ -72,7 +70,6 @@
         })),
       })
       createdOrder.value = data.data
-      orderedItems.value = [...cartStore.items]
       cartStore.clear()
       cartStore.pendingOrderId = data.data.id
       step.value = 3
@@ -120,7 +117,6 @@
       } else if (step.value >= 3) {
         // 網址變回 /cart（例如點了 header 的購物車），回到購物車那一步
         createdOrder.value = null
-        orderedItems.value = []
         step.value = 1
       }
     },
@@ -206,7 +202,6 @@
       <div class="bs-container">
         <OrderConfirmStep
           :order="createdOrder"
-          :ordered-items="orderedItems"
           :paying="paying"
           @pay="handlePay"
         />

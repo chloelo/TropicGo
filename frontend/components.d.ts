@@ -54,6 +54,7 @@ declare module 'vue' {
     OrderCompleteStep: typeof import('./src/components/front/OrderCompleteStep.vue')['default']
     OrderConfirmStep: typeof import('./src/components/front/OrderConfirmStep.vue')['default']
     OrderContactInfo: typeof import('./src/components/front/OrderContactInfo.vue')['default']
+    OrderDetails: typeof import('./src/components/front/OrderDetails.vue')['default']
     RichTextEditor: typeof import('./src/components/admin/RichTextEditor.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
