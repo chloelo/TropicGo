@@ -131,15 +131,23 @@ const ordersController = {
 
   // POST /api/orders/:id/pay
   // 模擬付款（沒有串金流）：結帳時按「確認付款」，待付款的訂單改成已付款
-  async payOrder(req, res, next) {
+  async payOrder(req, res) {
     const { id } = req.params;
-    const orderRepo = dataSource.getRepository('Order');
-    const existing = await orderRepo.findOneBy({ id });
-    if (!existing) return next(appError(400, '訂單不存在'));
-    if (existing.status !== 'PENDING') return next(appError(400, '這筆訂單不是待付款狀態'));
 
-    await orderRepo.update(id, { status: 'PAID' });
-    const updated = await orderRepo.findOne({
+    await dataSource.transaction(async (manager) => {
+      const orderRepo = manager.getRepository('Order');
+      // 鎖住訂單再檢查狀態，避免後台同時取消時，已取消的訂單被改成已付款
+      const existing = await orderRepo.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!existing) throw appError(400, '訂單不存在');
+      if (existing.status !== 'PENDING') throw appError(400, '這筆訂單不是待付款狀態');
+
+      await orderRepo.update(id, { status: 'PAID' });
+    });
+
+    const updated = await dataSource.getRepository('Order').findOne({
       where: { id },
       relations: ORDER_RELATIONS,
     });

@@ -251,7 +251,7 @@ describe('付款', () => {
     assert.equal(res.body.message, '訂單不存在');
   });
 
-  it('付款和取消同時發生且取消先完成時，付款失敗', { todo: '付款沒有鎖定訂單' }, async () => {
+  it('付款和取消同時發生且取消先完成時，付款失敗', async () => {
     const { token } = await createAdmin();
     const departure = await createDeparture(await createTour());
     const { id } = (await postOrder(orderInput([[departure, 2]]))).body.data;
