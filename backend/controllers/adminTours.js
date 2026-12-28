@@ -1,6 +1,7 @@
 const { In } = require('typeorm');
 const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
+const { parsePage } = require('../utils/pagination');
 
 const PAGE_SIZE = 10;
 
@@ -18,7 +19,7 @@ async function allImagesInLibrary(urls) {
 const adminToursController = {
   // GET /api/admin/tours?page=1
   async getTours(req, res) {
-    const page = Number(req.query.page) || 1;
+    const page = parsePage(req.query.page);
     const tourRepo = dataSource.getRepository('Tour');
 
     const [tours, total] = await tourRepo.findAndCount({

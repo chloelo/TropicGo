@@ -12,7 +12,8 @@ const MAX_QUANTITY = 20;
 const ORDER_STATUSES = ['PENDING', 'PAID', 'CANCELLED', 'COMPLETED'];
 
 const orderItemSchema = z.object({
-  departure_id: z.guid({ error: '請選擇出發日期' }),
+  // 統一轉成小寫，避免大小寫不同的同一個 id 被當成不同梯次
+  departure_id: z.guid({ error: '請選擇出發日期' }).toLowerCase(),
   quantity: integer('數量格式錯誤')
     .min(1, '數量格式錯誤')
     .max(MAX_QUANTITY, `同一個梯次最多報名 ${MAX_QUANTITY} 人`),

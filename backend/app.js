@@ -76,7 +76,11 @@ app.use((err, req, res, next) => {
 dataSource
   .initialize()
   .then(() => {
-    app.listen(config.get('web.port'), () => {
+    app.listen(config.get('web.port'), (err) => {
+      if (err) {
+        console.error('伺服器啟動失敗', err);
+        process.exit(1);
+      }
       console.log(`Server running on port ${config.get('web.port')}`);
     });
   })

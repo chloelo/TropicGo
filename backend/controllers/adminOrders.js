@@ -2,6 +2,7 @@ const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
 const { lockDepartures } = require('../utils/departures');
 const { ORDER_RELATIONS, toOrderResponse } = require('../utils/orders');
+const { parsePage } = require('../utils/pagination');
 
 const PAGE_SIZE = 10;
 
@@ -33,7 +34,7 @@ async function releaseSeats(manager, orderId) {
 const adminOrdersController = {
   // GET /api/admin/orders?page=1
   async getOrders(req, res) {
-    const page = Number(req.query.page) || 1;
+    const page = parsePage(req.query.page);
     const orderRepo = dataSource.getRepository('Order');
 
     const [orders, total] = await orderRepo.findAndCount({
@@ -68,6 +69,10 @@ const adminOrdersController = {
         // 取消時已經釋出名額，改回其他狀態要重新佔名額，可能已經被別人報走，所以不開放
         if (existing.status === 'CANCELLED') {
           throw appError(400, '已取消的訂單不能改回其他狀態');
+        }
+        // 已完成代表行程已結束，取消會釋出已使用的名額
+        if (existing.status === 'COMPLETED' && status === 'CANCELLED') {
+          throw appError(400, '已完成的訂單不能取消');
         }
 
         await orderRepo.update(id, { status });

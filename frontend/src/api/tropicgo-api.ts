@@ -232,7 +232,10 @@ export interface Coupon {
   code: string
   /** 要付的百分比，90 代表打 9 折 */
   percent: number
-  /** @format date-time */
+  /**
+   * 到期日當天仍可使用
+   * @format date
+   */
   due_date: string
   is_enabled: boolean
 }
@@ -1141,7 +1144,7 @@ export class Api<SecurityDataType extends unknown> extends HttpClient<SecurityDa
       }),
 
     /**
-     * @description 改成已取消時會釋出名額；已取消的訂單不能改回其他狀態（回 400）
+     * @description 改成已取消時會釋出名額；已取消的訂單不能改回其他狀態，已完成的訂單不能取消（回 400）
      *
      * @tags Admin Orders
      * @name AdminUpdateOrderStatus

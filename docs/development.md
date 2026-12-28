@@ -9,6 +9,7 @@
 - [第一次啟動](#第一次啟動)
 - [平常開發](#平常開發)
 - [常用指令](#常用指令)
+- [API 測試](#api-測試)
 - [Seed 範例資料](#seed-範例資料)
 - [修改資料表（migration）](#修改資料表migration)
 - [梯次的規則](#梯次的規則)
@@ -136,6 +137,7 @@ docker compose up -d --build backend
 | --- | --- |
 | `dev` | 啟動開發伺服器，修改程式會自動重啟 |
 | `start` | 以一般模式啟動，修改程式不會自動重啟 |
+| `test` | 執行 API 測試，見 [API 測試](#api-測試) |
 | `seed` | 建立範例資料，見 [Seed 範例資料](#seed-範例資料) |
 | `seed:neon` | 對正式資料庫執行 `seed`，見[對正式資料庫執行指令](#對正式資料庫執行指令) |
 | `reset-password -- admin`／`-- demo` | 把帳號密碼重設成 `.env` 裡的值 |
@@ -156,6 +158,21 @@ docker compose up -d --build backend
 | `gen-api` | 依 `backend/openapi.yaml` 重新產生 API client |
 | `lint` | ESLint 檢查並自動修正 |
 | `format` | Prettier 格式化 |
+
+## API 測試
+
+```bash
+docker compose up -d postgres
+npm --prefix backend test
+```
+
+測試會啟動真的後端，透過 HTTP 呼叫 API，並直接查詢資料庫確認結果。
+
+- 每個測試檔使用自己的資料庫（`tropicgo_test_` 加上檔名），開始前建立、結束後刪除，不影響開發用的 `tropicgo`
+- 環境變數固定寫在 `backend/test/helpers/env.js`，不會使用 `.env` 的資料庫和 Cloudinary 帳號
+- 不連線到 Cloudinary，圖片上傳、匯入、刪除成功的情況需要手動測試
+- 權限和 id 格式的測試從 `openapi.yaml` 讀取 API 清單，新增 API 後更新文件就會自動涵蓋
+- 測試時間固定從台灣凌晨 2 點開始，此時台灣和 UTC 的日期不同，才能測出日期判斷的錯誤
 
 ## Seed 範例資料
 
@@ -209,7 +226,7 @@ docker compose up -d --build backend
 **報名與名額**
 
 - 已報名人數存在梯次的 `booked_count`，建立訂單時累加；下單時用 `SELECT ... FOR UPDATE` 鎖住梯次再檢查名額，同時下單也不會超賣
-- 未付款的訂單也會占名額；後台把訂單改成「已取消」時釋出名額，已取消的訂單不能改回其他狀態
+- 未付款的訂單也會占名額；後台把訂單改成「已取消」時釋出名額，已取消的訂單不能改回其他狀態，已完成的訂單不能取消
 - 每筆訂單裡同一個梯次最多 20 人，也不能超過剩餘名額
 - 出發當天起（台灣時間）停止報名；前台只顯示開放中、出發日期在今天之後的梯次，額滿的也會顯示
 - 已報名人數達到產品的成團人數時，前台顯示「已成團」

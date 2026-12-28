@@ -1,5 +1,6 @@
 const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
+const { isCouponUsable } = require('../utils/coupons');
 
 const couponsController = {
   // POST /api/coupons/check  { code }
@@ -9,7 +10,7 @@ const couponsController = {
     const couponRepo = dataSource.getRepository('Coupon');
     const coupon = await couponRepo.findOneBy({ code });
 
-    if (!coupon || !coupon.is_enabled || new Date(coupon.due_date) < new Date()) {
+    if (!isCouponUsable(coupon)) {
       return next(appError(400, '優惠碼無效或已過期'));
     }
 

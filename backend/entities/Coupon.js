@@ -28,7 +28,7 @@ module.exports = new EntitySchema({
       nullable: false,
     },
     due_date: {
-      type: 'timestamp',
+      type: 'date',
       nullable: false,
     },
     is_enabled: {
