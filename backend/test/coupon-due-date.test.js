@@ -1,4 +1,4 @@
-// 優惠券到期日。後端固定使用台灣時區，避免結果受執行時間影響
+// 優惠券到期日
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { useServer, request } = require('./helpers/server');
@@ -10,7 +10,7 @@ const {
   orderInput,
 } = require('./helpers/fixtures');
 
-useServer({ TZ: 'Asia/Taipei' });
+useServer();
 
 it('到期日當天仍可使用優惠碼', async () => {
   const { code } = await createCoupon({ due_date: taipeiDate(0) });

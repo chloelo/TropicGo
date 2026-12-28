@@ -1,7 +1,8 @@
 // 所有 API 共用的錯誤處理
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { useServer, request } = require('./helpers/server');
+const { useServer, request, expectErrorLog } = require('./helpers/server');
+const { query } = require('./helpers/db');
 const { endpoints } = require('./helpers/endpoints');
 const { createAdmin } = require('./helpers/fixtures');
 
@@ -29,6 +30,19 @@ describe('共用', () => {
     const res = await request('POST', '/api/orders', { body: '{"items":' });
     assert.equal(res.status, 400);
     assert.deepEqual(res.body, { status: 'failed', message: '請求內容格式錯誤' });
+  });
+
+  it('伺服器錯誤時回 500，不透露資料庫的訊息', async () => {
+    // 暫時改掉資料表名稱，讓查詢失敗
+    await query('ALTER TABLE regions RENAME TO regions_renamed');
+    try {
+      const res = await request('GET', '/api/regions');
+      assert.equal(res.status, 500);
+      assert.deepEqual(res.body, { status: 'error', message: '伺服器錯誤' });
+      await expectErrorLog(/regions/);
+    } finally {
+      await query('ALTER TABLE regions_renamed RENAME TO regions');
+    }
   });
 
   it('健康檢查回 200', async () => {

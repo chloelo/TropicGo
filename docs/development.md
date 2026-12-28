@@ -172,7 +172,7 @@ npm --prefix backend test
 - 環境變數固定寫在 `backend/test/helpers/env.js`，不會使用 `.env` 的資料庫和 Cloudinary 帳號
 - 不連線到 Cloudinary，圖片上傳、匯入、刪除成功的情況需要手動測試
 - 權限和 id 格式的測試從 `openapi.yaml` 讀取 API 清單，新增 API 後更新文件就會自動涵蓋
-- 標記 `todo` 的測試是已知但尚未修正的問題，失敗時不影響整體結果
+- 測試時間固定從台灣凌晨 2 點開始，此時台灣和 UTC 的日期不同，才能測出日期判斷的錯誤
 
 ## Seed 範例資料
 

@@ -143,6 +143,46 @@ describe('建立訂單', () => {
     assert.equal(await countRows('orders'), 3);
   });
 
+  it('兩筆訂單的梯次順序相反時，不會互相等待而失敗', async () => {
+    const departureA = await createDeparture(await createTour());
+    const departureB = await createDeparture(await createTour());
+
+    const results = await runWhileLocked('tour_departures', departureA.id, [
+      () =>
+        postOrder(
+          orderInput([
+            [departureA, 1],
+            [departureB, 1],
+          ]),
+        ),
+      () =>
+        postOrder(
+          orderInput([
+            [departureB, 1],
+            [departureA, 1],
+          ]),
+        ),
+    ]);
+
+    assert.deepEqual(
+      results.map((res) => res.status),
+      [201, 201],
+    );
+    assert.equal(await bookedCount(departureA), 2);
+    assert.equal(await bookedCount(departureB), 2);
+  });
+
+  it('忽略前端自行填寫的金額、狀態和訂單編號', async () => {
+    const departure = await createDeparture(await createTour({ price: 20000 }));
+    const res = await postOrder(
+      orderInput([[departure, 1]], { total_amount: 1, status: 'PAID', order_number: 'HACKED' }),
+    );
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.total_amount, 20000);
+    assert.equal(res.body.data.status, 'PENDING');
+    assert.notEqual(res.body.data.order_number, 'HACKED');
+  });
+
   it('行程下架、梯次關閉或不存在時不能報名', async () => {
     const offline = await createDeparture(await createTour({ is_enabled: false }));
     const closed = await createDeparture(await createTour(), { is_enabled: false });
@@ -292,7 +332,8 @@ describe('後台更新訂單狀態', () => {
     const departure = await createDeparture(await createTour());
     const { id } = (await postOrder(orderInput([[departure, 2]]))).body.data;
 
-    for (const status of ['PAID', 'COMPLETED']) {
+    // 已完成可以改回已付款，用於更正誤按
+    for (const status of ['PAID', 'COMPLETED', 'PAID']) {
       const res = await request('PATCH', `/api/admin/orders/${id}/status`, {
         token,
         body: { status },
@@ -341,6 +382,21 @@ describe('後台更新訂單狀態', () => {
     const [order] = await query('SELECT status FROM orders WHERE id = $1', [id]);
     assert.equal(order.status, 'COMPLETED');
     assert.equal(await bookedCount(departure), 2);
+  });
+
+  it('取消訂單和其他人下單同時發生時，名額計算正確', async () => {
+    const { token } = await createAdmin();
+    const departure = await createDeparture(await createTour());
+    const { id } = (await postOrder(orderInput([[departure, 2]]))).body.data;
+
+    const [ordered, cancelled] = await runWhileLocked('tour_departures', departure.id, [
+      () => postOrder(orderInput([[departure, 3]])),
+      () => cancelOrder(id, token),
+    ]);
+
+    assert.equal(ordered.status, 201);
+    assert.equal(cancelled.status, 200);
+    assert.equal(await bookedCount(departure), 3);
   });
 
   it('同時取消兩次，名額只釋出一次', async () => {

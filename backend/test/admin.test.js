@@ -2,7 +2,7 @@
 const { beforeEach, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { useServer, request } = require('./helpers/server');
-const { query } = require('./helpers/db');
+const { query, runWhileLocked } = require('./helpers/db');
 const {
   UNKNOWN_ID,
   taipeiDate,
@@ -133,6 +133,17 @@ describe('行程管理', () => {
       is_enabled: false,
       region,
     });
+  });
+
+  it('修改行程時忽略不允許修改的欄位', async () => {
+    const { id, created_at } = (await send('POST', '/tours', await tourInput())).body.data;
+    const res = await send('PATCH', `/tours/${id}`, {
+      price: 19000,
+      id: UNKNOWN_ID,
+      created_at: '2000-01-01',
+    });
+    assert.equal(res.status, 200);
+    assert.partialDeepStrictEqual(res.body.data, { id, created_at, price: 19000 });
   });
 
   it('修改圖片時整批替換', async () => {
@@ -280,6 +291,26 @@ describe('梯次管理', () => {
     assert.equal((await patch({ capacity: 6 })).body.data.capacity, 6);
   });
 
+  it('有人同時下單時，依最新的已報名人數檢查名額和日期', async () => {
+    const tour = await createTour();
+    const cases = [
+      [{ capacity: 10, booked_count: 5 }, { capacity: 6 }, /名額不能少於已報名人數（8 人）/],
+      [{ capacity: 10 }, { departure_date: taipeiDate(60) }, /已有人報名/],
+    ];
+    for (const [index, [values, changes, message]] of cases.entries()) {
+      const departure = await createDeparture(tour, {
+        departure_date: taipeiDate(30 + index),
+        ...values,
+      });
+      const [order, updated] = await runWhileLocked('tour_departures', departure.id, [
+        () => request('POST', '/api/orders', { body: orderInput([[departure, 3]]) }),
+        () => send('PATCH', `/departures/${departure.id}`, changes),
+      ]);
+      assert.equal(order.status, 201);
+      assertFailed(updated, message);
+    }
+  });
+
   it('已出發的梯次可以修改名額，日期相同不視為修改', async () => {
     const departure_date = taipeiDate(-5);
     const { id } = await createDeparture(await createTour(), { departure_date, booked_count: 6 });
@@ -331,6 +362,7 @@ describe('優惠券管理', () => {
       title: '夏季優惠',
       code: 'SUMMER',
       percent: 85,
+      due_date: '2099-12-31',
       is_enabled: true,
     });
     assert.equal((await checkCoupon()).status, 200);
@@ -339,6 +371,13 @@ describe('優惠券管理', () => {
     assert.equal(updated.status, 200);
     assert.partialDeepStrictEqual(updated.body.data, { code: 'SUMMER', is_enabled: false });
     assert.equal((await checkCoupon()).status, 400);
+  });
+
+  it('修改到期日，忽略不允許修改的欄位', async () => {
+    const { id } = await createCoupon();
+    const res = await send('PATCH', `/coupons/${id}`, { due_date: '2099-01-31', id: UNKNOWN_ID });
+    assert.equal(res.status, 200);
+    assert.partialDeepStrictEqual(res.body.data, { id, due_date: '2099-01-31' });
   });
 
   it('欄位不正確時不能新增', async () => {
