@@ -127,7 +127,7 @@ npm --prefix frontend run dev
 docker compose up -d --build backend
 ```
 
-會使用 `docker-compose.yml` 裡的環境變數，佔用 8080 port，要先停掉 `npm run dev` 的後端。
+Cloudinary 金鑰從 `backend/.env` 讀取，其他環境變數以 `docker-compose.yml` 為準，佔用 8080 port，要先停掉 `npm run dev` 的後端。
 
 ## 常用指令
 
@@ -136,13 +136,15 @@ docker compose up -d --build backend
 | 指令 | 說明 |
 | --- | --- |
 | `dev` | 啟動開發伺服器，修改程式會自動重啟 |
-| `start` | 以一般模式啟動，修改程式不會自動重啟 |
-| `test` | 執行 API 測試，見 [API 測試](#api-測試) |
+| `build` | 型別檢查，並把 `src` 編譯到 `dist` |
+| `type-check` | 只做型別檢查，不產生檔案 |
+| `start` | 執行 `dist` 裡編譯好的後端，要先執行 `build` |
+| `test` | 編譯後執行 API 測試，見 [API 測試](#api-測試) |
 | `seed` | 建立範例資料，見 [Seed 範例資料](#seed-範例資料) |
 | `seed:neon` | 對正式資料庫執行 `seed`，見[對正式資料庫執行指令](#對正式資料庫執行指令) |
 | `reset-password -- admin`／`-- demo` | 把帳號密碼重設成 `.env` 裡的值 |
 | `reset-password:neon -- admin`／`-- demo` | 重設正式環境的帳號密碼 |
-| `migration:generate -- db/migrations/<名稱>` | 依 entity 的變更產生 migration |
+| `migration:generate -- src/db/migrations/<名稱>` | 依 entity 的變更產生 migration |
 | `migration:run` | 執行還沒跑過的 migration |
 | `migration:revert` | 還原最後一個 migration |
 | `format` | Prettier 格式化 |
@@ -166,7 +168,7 @@ docker compose up -d postgres
 npm --prefix backend test
 ```
 
-測試會啟動真的後端，透過 HTTP 呼叫 API，並直接查詢資料庫確認結果。
+測試會先編譯，再啟動 `dist` 裡的後端，透過 HTTP 呼叫 API，並直接查詢資料庫確認結果。
 
 - 每個測試檔使用自己的資料庫（`tropicgo_test_` 加上檔名），開始前建立、結束後刪除，不影響開發用的 `tropicgo`
 - 環境變數固定寫在 `backend/test/helpers/env.js`，不會使用 `.env` 的資料庫和 Cloudinary 帳號
@@ -176,7 +178,7 @@ npm --prefix backend test
 
 ## Seed 範例資料
 
-`npm run seed` 的入口是 `backend/scripts/seed/index.js`，依序執行三個步驟，每個步驟都可以重複執行：
+`npm run seed` 的入口是 `backend/src/scripts/seed/index.js`，依序執行三個步驟，每個步驟都可以重複執行：
 
 | 步驟 | 檔案 | 做的事 |
 | --- | --- | --- |
@@ -207,12 +209,12 @@ npm --prefix backend test
 
 修改資料表的流程：
 
-1. 修改 `backend/entities/` 裡的 entity
+1. 修改 `backend/src/entities/` 裡的 entity
 2. 產生 migration（名稱用英文描述變更內容）：
 
    ```bash
    cd backend
-   npm run migration:generate -- db/migrations/AddTourSlug
+   npm run migration:generate -- src/db/migrations/AddTourSlug
    ```
 
 3. 檢查產生的檔案內容是否正確

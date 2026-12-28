@@ -2,20 +2,22 @@
   "name": "tropicgo-backend",
   "version": "1.0.0",
   "description": "TropicGo 旅行社後端 API",
-  "main": "app.js",
+  "main": "dist/app.js",
   "type": "commonjs",
   "scripts": {
-    "dev": "nodemon ./app.js",
-    "test": "node --test \"test/**/*.test.js\"",
-    "start": "node ./app.js",
-    "seed": "node ./scripts/seed/index.js",
-    "seed:neon": "node --env-file=.env.neon.local ./scripts/seed/index.js",
-    "format": "prettier --write \"**/*.js\"",
-    "reset-password": "node ./scripts/reset-password.js",
-    "reset-password:neon": "node --env-file=.env.neon.local ./scripts/reset-password.js",
-    "migration:generate": "typeorm migration:generate -d db/data-source.js -o",
-    "migration:run": "typeorm migration:run -d db/data-source.js",
-    "migration:revert": "typeorm migration:revert -d db/data-source.js"
+    "dev": "tsx watch src/app.js",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc",
+    "type-check": "tsc --noEmit",
+    "test": "npm run build && node --test \"test/**/*.test.js\"",
+    "start": "node dist/app.js",
+    "seed": "tsx src/scripts/seed/index.js",
+    "seed:neon": "tsx --env-file=.env.neon.local src/scripts/seed/index.js",
+    "format": "prettier --write \"{src,test}/**/*.{js,ts}\"",
+    "reset-password": "tsx src/scripts/reset-password.js",
+    "reset-password:neon": "tsx --env-file=.env.neon.local src/scripts/reset-password.js",
+    "migration:generate": "tsx node_modules/typeorm/cli.js migration:generate -d src/db/data-source.js",
+    "migration:run": "tsx node_modules/typeorm/cli.js migration:run -d src/db/data-source.js",
+    "migration:revert": "tsx node_modules/typeorm/cli.js migration:revert -d src/db/data-source.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -35,7 +37,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
-    "prettier": "^3.9.6"
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/swagger-ui-express": "^4.1.8",
+    "prettier": "^3.9.6",
+    "tsx": "^4.23.16",
+    "typescript": "~5.8.0"
   }
 }

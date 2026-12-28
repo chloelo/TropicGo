@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const imageStorage = require('../utils/imageStorage');
 
-const SEED_IMAGE_DIR = path.join(__dirname, '../../frontend/public/images/products');
+const SEED_IMAGE_DIR = path.join(__dirname, '../../../frontend/public/images/products');
 
 /**
  * 確認每張 seed 圖片都在圖庫裡，沒有的才上傳，可以重複執行。

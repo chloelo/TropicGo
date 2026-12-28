@@ -23,7 +23,8 @@ const dataSource = new DataSource({
   synchronize: config.get('db.synchronize'),
   ssl: config.get('db.ssl'),
   entities: [Region, Tour, TourImage, TourDeparture, Coupon, Admin, Order, OrderItem, Media],
-  migrations: [path.join(__dirname, 'migrations', '*.js')],
+  // 開發時直接執行 .ts，編譯後執行 dist 裡的 .js
+  migrations: [path.join(__dirname, 'migrations', '*.{js,ts}')],
   // 連線時自動執行還沒跑過的 migration：部署後第一次啟動、npm run seed 前都不用另外下指令
   migrationsRun: true,
 });

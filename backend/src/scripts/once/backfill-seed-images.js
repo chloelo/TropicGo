@@ -2,8 +2,8 @@
 // 新的資料庫執行 seed 就會直接使用圖庫網址，不需要這個腳本。
 // 做的事：上傳範例圖片並加進圖庫，再把產品圖片的舊路徑（/images/products/xxx.jpg）換成圖庫網址。
 // 只改舊路徑，不動其他產品資料，重複執行也不會出錯。
-//   本機：node scripts/once/backfill-seed-images.js（在 backend/ 執行）
-//   正式環境：node --env-file=.env.neon.local scripts/once/backfill-seed-images.js
+//   本機：npx tsx src/scripts/once/backfill-seed-images.js（在 backend/ 執行）
+//   正式環境：npx tsx --env-file=.env.neon.local src/scripts/once/backfill-seed-images.js
 require('dotenv').config();
 const fs = require('node:fs');
 const config = require('../../config');

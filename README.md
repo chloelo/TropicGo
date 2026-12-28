@@ -31,7 +31,7 @@
 ### 1. 同時下單不超賣
 
 建立訂單包在 transaction 內，以 `SELECT ... FOR UPDATE` 鎖定梯次後再檢查名額；多個梯次依 id 排序後加鎖，避免兩筆訂單互相等待造成 deadlock。訂單明細存價格快照，之後改價不影響舊訂單。
-→ [controllers/orders.js](backend/controllers/orders.js)、[utils/departures.js](backend/utils/departures.js)
+→ [controllers/orders.js](backend/src/controllers/orders.js)、[utils/departures.js](backend/src/utils/departures.js)
 
 ### 2. Spec-first API
 
