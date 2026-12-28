@@ -5,6 +5,7 @@ node_modules
 # backend
 backend/.env
 backend/node_modules
+backend/dist
 
 # frontend (v2)
 frontend/.env

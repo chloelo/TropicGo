@@ -9,7 +9,7 @@ const { TEST_ENV } = require('./env');
 const { recreateDatabase, removeDatabase, clearTables } = require('./db');
 
 const BACKEND_ROOT = path.join(__dirname, '../..');
-const SERVER_ENTRY = 'app.js';
+const SERVER_ENTRY = 'dist/app.js';
 const CLOCK_FILE = path.join(__dirname, 'clock.js');
 const START_TIMEOUT_MS = 20_000;
 

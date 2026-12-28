@@ -9,7 +9,7 @@
 <img src="docs/screenshots/home.png" alt="TropicGo 首頁">
 
 - **前端**：Vue 3 · TypeScript · Vite · Pinia · Naive UI · UnoCSS
-- **後端**：Node.js · Express 5 · PostgreSQL · TypeORM · Zod · JWT
+- **後端**：Node.js · TypeScript · Express 5 · PostgreSQL · TypeORM · Zod · JWT
 - **部署**：Docker · Vercel · Render · Neon · Cloudinary
 
 ## 功能
@@ -31,7 +31,7 @@
 ### 1. 同時下單不超賣
 
 建立訂單包在 transaction 內，以 `SELECT ... FOR UPDATE` 鎖定梯次後再檢查名額；多個梯次依 id 排序後加鎖，避免兩筆訂單互相等待造成 deadlock。訂單明細存價格快照，之後改價不影響舊訂單。
-→ [controllers/orders.js](backend/controllers/orders.js)、[utils/departures.js](backend/utils/departures.js)
+→ [controllers/orders.ts](backend/src/controllers/orders.ts)、[utils/departures.ts](backend/src/utils/departures.ts)
 
 ### 2. Spec-first API
 
