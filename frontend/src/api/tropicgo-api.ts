@@ -232,7 +232,10 @@ export interface Coupon {
   code: string
   /** 要付的百分比，90 代表打 9 折 */
   percent: number
-  /** @format date-time */
+  /**
+   * 到期日當天仍可使用
+   * @format date
+   */
   due_date: string
   is_enabled: boolean
 }

@@ -220,7 +220,7 @@ components:
         percent:
           type: integer
           description: 要付的百分比，90 代表打 9 折
-        due_date: { type: string, format: date-time }
+        due_date: { type: string, format: date, description: 到期日當天仍可使用 }
         is_enabled: { type: boolean }
 
     CouponInput:

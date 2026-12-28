@@ -1,6 +1,7 @@
 const { customAlphabet } = require('nanoid');
 const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
+const { isCouponUsable } = require('../utils/coupons');
 const { getTaipeiToday, lockDepartures } = require('../utils/departures');
 const { ORDER_RELATIONS, toOrderResponse } = require('../utils/orders');
 
@@ -77,7 +78,7 @@ const ordersController = {
         let totalAmount = rawTotal;
         if (coupon_code) {
           coupon = await couponRepo.findOneBy({ code: coupon_code });
-          if (!coupon || !coupon.is_enabled || new Date(coupon.due_date) < new Date()) {
+          if (!isCouponUsable(coupon)) {
             throw appError(400, '優惠碼無效或已過期');
           }
           totalAmount = Math.round((rawTotal * coupon.percent) / 100);

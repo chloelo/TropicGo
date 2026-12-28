@@ -12,7 +12,7 @@ const {
 
 useServer({ TZ: 'Asia/Taipei' });
 
-it('到期日當天仍可使用優惠碼', { todo: '到期日當天就失效' }, async () => {
+it('到期日當天仍可使用優惠碼', async () => {
   const { code } = await createCoupon({ due_date: taipeiDate(0) });
   const departure = await createDeparture(await createTour());
 
@@ -22,4 +22,12 @@ it('到期日當天仍可使用優惠碼', { todo: '到期日當天就失效' },
     body: orderInput([[departure, 1]], { coupon_code: code }),
   });
   assert.equal(order.status, 201);
+});
+
+it('到期日隔天不能使用優惠碼', async () => {
+  const { code } = await createCoupon({ due_date: taipeiDate(-1) });
+
+  const res = await request('POST', '/api/coupons/check', { body: { code } });
+  assert.equal(res.status, 400);
+  assert.equal(res.body.message, '優惠碼無效或已過期');
 });
