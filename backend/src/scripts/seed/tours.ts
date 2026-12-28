@@ -1,9 +1,32 @@
 // 產品範例資料（13 筆）。images 是 frontend/public/images/products 裡的檔名，執行時會先上傳到
 // Cloudinary 並加進圖庫（已經在圖庫的不重複上傳），產品存的是圖庫網址。
 // 價格是含台灣來回機票的團費，天數和價格參考台灣旅行社同類行程的行情
-const { ensureSeedImages } = require('../seedImages');
+import type { DataSource } from 'typeorm';
+import { OrderItemEntity } from '../../entities/OrderItem';
+import { RegionEntity } from '../../entities/Region';
+import { TourEntity, type Tour } from '../../entities/Tour';
+import { TourDepartureEntity } from '../../entities/TourDeparture';
+import { TourImageEntity } from '../../entities/TourImage';
+import { ensureSeedImages } from '../seedImages';
 
-const TOURS = [
+interface SeedTour extends Pick<
+  Tour,
+  | 'title'
+  | 'summary'
+  | 'description'
+  | 'content'
+  | 'departure_city'
+  | 'origin_price'
+  | 'price'
+  | 'is_popular'
+> {
+  /** 地區的 slug */
+  region: string;
+  /** 圖片檔名 */
+  images: string[];
+}
+
+const TOURS: SeedTour[] = [
   {
     region: 'asia',
     title: '峇里島．烏布山林 villa 與巴杜爾火山日出 5 日',
@@ -262,15 +285,14 @@ const TOURS = [
 
 // 比對既有產品時忽略標題結尾的天數和所有空白：調整天數或空格時會原地更新，
 // 不會被當成新產品重建、換掉 id（收藏和購物車都是用 id 記錄）
-const baseTitle = (title) => title.replace(/\s*(\d+|一)\s*日$/, '').replace(/\s+/g, '');
+const baseTitle = (title: string) => title.replace(/\s*(\d+|一)\s*日$/, '').replace(/\s+/g, '');
 
 // 會覆蓋既有產品、刪除不在 TOURS 裡的產品，後台修改過的資料都會不見。
-// 連到本機以外的資料庫時要不要執行，由 seed/index.js 判斷
-/** @param {import('typeorm').DataSource} dataSource */
-async function run(dataSource) {
-  const regionRepo = dataSource.getRepository('Region');
-  const tourRepo = dataSource.getRepository('Tour');
-  const tourImageRepo = dataSource.getRepository('TourImage');
+// 連到本機以外的資料庫時要不要執行，由 seed/index.ts 判斷
+export async function run(dataSource: DataSource) {
+  const regionRepo = dataSource.getRepository(RegionEntity);
+  const tourRepo = dataSource.getRepository(TourEntity);
+  const tourImageRepo = dataSource.getRepository(TourImageEntity);
 
   const regions = await regionRepo.find();
   const regionIdBySlug = Object.fromEntries(regions.map((r) => [r.slug, r.id]));
@@ -279,7 +301,7 @@ async function run(dataSource) {
     dataSource,
     TOURS.flatMap((item) => item.images),
   );
-  const toImages = (item, tourId) =>
+  const toImages = (item: SeedTour, tourId: string) =>
     item.images.map((fileName, index) => ({
       url: urlByFileName[fileName],
       sort_order: index,
@@ -330,8 +352,8 @@ async function run(dataSource) {
   // 清掉已經從 TOURS 移除、但資料庫還留著的產品；有訂單引用的保留，避免刪到真實訂單的資料
   const currentTitles = TOURS.map((item) => baseTitle(item.title));
   const allTours = await tourRepo.find();
-  const orderItemRepo = dataSource.getRepository('OrderItem');
-  const departureRepo = dataSource.getRepository('TourDeparture');
+  const orderItemRepo = dataSource.getRepository(OrderItemEntity);
+  const departureRepo = dataSource.getRepository(TourDepartureEntity);
   for (const tour of allTours) {
     if (currentTitles.includes(baseTitle(tour.title))) continue;
     const refCount = await orderItemRepo.count({ where: { tour: { id: tour.id } } });
@@ -346,5 +368,3 @@ async function run(dataSource) {
     console.log(`- 已從資料集移除,刪除: ${tour.title}`);
   }
 }
-
-module.exports = { run };

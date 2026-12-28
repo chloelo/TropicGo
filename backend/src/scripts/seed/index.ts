@@ -4,12 +4,12 @@
 //
 // tours 會覆蓋和刪除產品資料，所以連到本機以外的資料庫時預設跳過；
 // 確定要執行請加上 --allow-remote，例如 npm run seed:neon -- --allow-remote
-require('dotenv').config();
-const config = require('../../config');
-const { dataSource } = require('../../db/data-source');
-const base = require('./base');
-const tours = require('./tours');
-const departures = require('./departures');
+import 'dotenv/config';
+import * as config from '../../config';
+import { dataSource } from '../../db/data-source';
+import * as base from './base';
+import * as tours from './tours';
+import * as departures from './departures';
 
 const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', 'postgres'];
 

@@ -2,14 +2,15 @@
 // 新的資料庫執行 seed 就會直接使用圖庫網址，不需要這個腳本。
 // 做的事：上傳範例圖片並加進圖庫，再把產品圖片的舊路徑（/images/products/xxx.jpg）換成圖庫網址。
 // 只改舊路徑，不動其他產品資料，重複執行也不會出錯。
-//   本機：npx tsx src/scripts/once/backfill-seed-images.js（在 backend/ 執行）
-//   正式環境：npx tsx --env-file=.env.neon.local src/scripts/once/backfill-seed-images.js
-require('dotenv').config();
-const fs = require('node:fs');
-const config = require('../../config');
-const { dataSource } = require('../../db/data-source');
-const { OWN_URL_PREFIX } = require('../../utils/imageStorage');
-const { SEED_IMAGE_DIR, ensureSeedImages } = require('../seedImages');
+//   本機：npx tsx src/scripts/once/backfill-seed-images.ts（在 backend/ 執行）
+//   正式環境：npx tsx --env-file=.env.neon.local src/scripts/once/backfill-seed-images.ts
+import 'dotenv/config';
+import fs from 'node:fs';
+import * as config from '../../config';
+import { dataSource } from '../../db/data-source';
+import { TourImageEntity } from '../../entities/TourImage';
+import { OWN_URL_PREFIX } from '../../utils/imageStorage';
+import { SEED_IMAGE_DIR, ensureSeedImages } from '../seedImages';
 
 const OLD_PATH_PREFIX = '/images/products/';
 const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', 'postgres'];
@@ -32,7 +33,7 @@ async function seedImages() {
     .filter((name) => /\.(jpe?g|png|webp)$/i.test(name));
   const urlByFileName = await ensureSeedImages(dataSource, fileNames);
 
-  const tourImageRepo = dataSource.getRepository('TourImage');
+  const tourImageRepo = dataSource.getRepository(TourImageEntity);
   for (const [fileName, url] of Object.entries(urlByFileName)) {
     const { affected } = await tourImageRepo.update({ url: OLD_PATH_PREFIX + fileName }, { url });
     if (affected) console.log(`= 產品圖片改用圖庫網址: ${fileName}（${affected} 筆）`);

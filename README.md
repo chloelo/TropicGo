@@ -9,7 +9,7 @@
 <img src="docs/screenshots/home.png" alt="TropicGo 首頁">
 
 - **前端**：Vue 3 · TypeScript · Vite · Pinia · Naive UI · UnoCSS
-- **後端**：Node.js · Express 5 · PostgreSQL · TypeORM · Zod · JWT
+- **後端**：Node.js · TypeScript · Express 5 · PostgreSQL · TypeORM · Zod · JWT
 - **部署**：Docker · Vercel · Render · Neon · Cloudinary
 
 ## 功能

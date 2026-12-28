@@ -1,6 +1,9 @@
 // 梯次範例資料：幫上架中的產品補上未來 6 個月的梯次，每個月 1 團。
 // 只新增、不修改或刪除：哪個月份已經有梯次（包含後台新增、關閉報名的）就跳過那個月
-const { getTaipeiToday } = require('../../utils/departures');
+import type { DataSource } from 'typeorm';
+import { TourEntity } from '../../entities/Tour';
+import { TourDepartureEntity } from '../../entities/TourDeparture';
+import { getTaipeiToday } from '../../utils/departures';
 
 const MONTHS_AHEAD = 6;
 // 出發日在週三到週六輪流：產品都是 5 天以上，這幾天出發都會涵蓋一個完整的週末
@@ -9,14 +12,14 @@ const WEEKDAYS = [3, 4, 5, 6];
 const CAPACITIES = [20, 25, 30];
 
 /** 某年某月第 n 個星期幾，回傳 YYYY-MM-DD（month 從 1 開始，weekday 0 是週日） */
-function nthWeekdayOfMonth(year, month, weekday, n) {
+function nthWeekdayOfMonth(year: number, month: number, weekday: number, n: number): string {
   const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
   const day = 1 + ((weekday - firstWeekday + 7) % 7) + (n - 1) * 7;
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** 從下個月開始的 MONTHS_AHEAD 個月，每個元素是 { year, month } */
-function upcomingMonths() {
+function upcomingMonths(): { year: number; month: number }[] {
   const [year, month] = getTaipeiToday().split('-').map(Number);
   return Array.from({ length: MONTHS_AHEAD }, (_, i) => {
     const index = month + i; // month 是 1～12，當成從 0 起算的月份時，month + i 就是下個月起的第 i 個月
@@ -24,10 +27,9 @@ function upcomingMonths() {
   });
 }
 
-/** @param {import('typeorm').DataSource} dataSource */
-async function run(dataSource) {
-  const tourRepo = dataSource.getRepository('Tour');
-  const departureRepo = dataSource.getRepository('TourDeparture');
+export async function run(dataSource: DataSource) {
+  const tourRepo = dataSource.getRepository(TourEntity);
+  const departureRepo = dataSource.getRepository(TourDepartureEntity);
   const months = upcomingMonths();
 
   // 依建立時間排序，每次執行時同一個產品分到的出發日、名額都一樣
@@ -64,5 +66,3 @@ async function run(dataSource) {
 
   console.log(`共新增 ${total} 團`);
 }
-
-module.exports = { run };

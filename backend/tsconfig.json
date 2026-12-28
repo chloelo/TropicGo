@@ -11,10 +11,7 @@
 
     "strict": true,
     "esModuleInterop": true,
-    "skipLibCheck": true,
-
-    // 改寫期間 JS 和 TS 並存，全部改完後移除
-    "allowJs": true
+    "skipLibCheck": true
   },
   "include": ["src"]
 }

@@ -178,13 +178,13 @@ npm --prefix backend test
 
 ## Seed 範例資料
 
-`npm run seed` 的入口是 `backend/src/scripts/seed/index.js`，依序執行三個步驟，每個步驟都可以重複執行：
+`npm run seed` 的入口是 `backend/src/scripts/seed/index.ts`，依序執行三個步驟，每個步驟都可以重複執行：
 
 | 步驟 | 檔案 | 做的事 |
 | --- | --- | --- |
-| 1. 基本資料 | `seed/base.js` | 地區、優惠券、管理員和示範帳號。只建立不存在的資料，已存在的不會改動 |
-| 2. 產品 | `seed/tours.js` | 把產品同步成範例資料，範例圖片先上傳到 Cloudinary 圖庫（已上傳的不重複上傳）。**會覆蓋和刪除資料**，見下方說明 |
-| 3. 梯次 | `seed/departures.js` | 幫上架中的產品補上未來 6 個月的梯次。只新增，不修改或刪除 |
+| 1. 基本資料 | `seed/base.ts` | 地區、優惠券、管理員和示範帳號。只建立不存在的資料，已存在的不會改動 |
+| 2. 產品 | `seed/tours.ts` | 把產品同步成範例資料，範例圖片先上傳到 Cloudinary 圖庫（已上傳的不重複上傳）。**會覆蓋和刪除資料**，見下方說明 |
+| 3. 梯次 | `seed/departures.ts` | 幫上架中的產品補上未來 6 個月的梯次。只新增，不修改或刪除 |
 
 ### 產品步驟會覆蓋資料
 
