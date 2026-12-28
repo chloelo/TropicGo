@@ -2,7 +2,7 @@
 FROM node:24-alpine3.24 AS build
 
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm ci
 
 COPY tsconfig.json ./
@@ -13,7 +13,7 @@ RUN npm run build
 FROM node:24-alpine3.24
 
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm ci --omit=dev
 
 COPY openapi.yaml ./
