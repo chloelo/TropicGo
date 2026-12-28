@@ -1,5 +1,5 @@
 const { dataSource } = require('../db/data-source');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 const { getTaipeiToday } = require('../utils/departures');
 
 // PostgreSQL 違反 UNIQUE 限制的錯誤代碼

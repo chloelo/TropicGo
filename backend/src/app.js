@@ -8,7 +8,7 @@ const swaggerUi = require('swagger-ui-express');
 const config = require('./config');
 
 const { dataSource } = require('./db/data-source');
-const appError = require('./utils/appError');
+const { appError } = require('./utils/appError');
 
 const regionsRouter = require('./routes/regions');
 const adminAuthRouter = require('./routes/adminAuth');

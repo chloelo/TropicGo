@@ -1,5 +1,5 @@
 const { dataSource } = require('../db/data-source');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 const imageStorage = require('../utils/imageStorage');
 const { parsePage } = require('../utils/pagination');
 

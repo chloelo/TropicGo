@@ -15,9 +15,9 @@
     "format": "prettier --write \"{src,test}/**/*.{js,ts}\"",
     "reset-password": "tsx src/scripts/reset-password.js",
     "reset-password:neon": "tsx --env-file=.env.neon.local src/scripts/reset-password.js",
-    "migration:generate": "tsx node_modules/typeorm/cli.js migration:generate -d src/db/data-source.js",
-    "migration:run": "tsx node_modules/typeorm/cli.js migration:run -d src/db/data-source.js",
-    "migration:revert": "tsx node_modules/typeorm/cli.js migration:revert -d src/db/data-source.js"
+    "migration:generate": "tsx node_modules/typeorm/cli.js migration:generate -d src/db/data-source.ts",
+    "migration:run": "tsx node_modules/typeorm/cli.js migration:run -d src/db/data-source.ts",
+    "migration:revert": "tsx node_modules/typeorm/cli.js migration:revert -d src/db/data-source.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

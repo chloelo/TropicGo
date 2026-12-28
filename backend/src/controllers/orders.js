@@ -1,6 +1,6 @@
 const { customAlphabet } = require('nanoid');
 const { dataSource } = require('../db/data-source');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 const { isCouponUsable } = require('../utils/coupons');
 const { getTaipeiToday, lockDepartures } = require('../utils/departures');
 const { ORDER_RELATIONS, toOrderResponse } = require('../utils/orders');

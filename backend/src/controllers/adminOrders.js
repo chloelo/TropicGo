@@ -1,5 +1,5 @@
 const { dataSource } = require('../db/data-source');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 const { lockDepartures } = require('../utils/departures');
 const { ORDER_RELATIONS, toOrderResponse } = require('../utils/orders');
 const { parsePage } = require('../utils/pagination');

@@ -1,6 +1,6 @@
 const { In } = require('typeorm');
 const { dataSource } = require('../db/data-source');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 const { parsePage } = require('../utils/pagination');
 
 const PAGE_SIZE = 10;

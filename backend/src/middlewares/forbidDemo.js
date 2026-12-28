@@ -1,4 +1,4 @@
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 
 /** 接在 isAuth 後面：示範帳號只能瀏覽，新增、修改、刪除一律回 403 */
 function forbidDemo(req, res, next) {

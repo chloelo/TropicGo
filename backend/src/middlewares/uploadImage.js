@@ -1,5 +1,5 @@
 const multer = require('multer');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

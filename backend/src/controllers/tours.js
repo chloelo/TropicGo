@@ -1,6 +1,6 @@
 const { MoreThan } = require('typeorm');
 const { dataSource } = require('../db/data-source');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 const { getTaipeiToday } = require('../utils/departures');
 
 const toursController = {

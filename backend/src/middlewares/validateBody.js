@@ -1,4 +1,4 @@
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 
 /**
  * 用 zod schema 驗證 req.body，失敗時回 400 和第一個錯誤的訊息。

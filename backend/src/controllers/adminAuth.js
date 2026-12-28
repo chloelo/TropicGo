@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { dataSource } = require('../db/data-source');
 const config = require('../config');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 
 const adminAuthController = {
   // POST /api/admin/auth/login

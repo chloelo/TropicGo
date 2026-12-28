@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { dataSource } = require('../db/data-source');
 const config = require('../config');
-const appError = require('../utils/appError');
+const { appError } = require('../utils/appError');
 
 async function isAuth(req, res, next) {
   try {

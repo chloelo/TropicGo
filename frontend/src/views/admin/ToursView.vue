@@ -90,7 +90,7 @@
   // 產品圖片：圖庫裡的網址，第一張是封面
   const images = ref<string[]>([])
 
-  // 每個產品的圖片上限，跟後端 schemas/tour.js 的 MAX_IMAGES 一致
+  // 每個產品的圖片上限，跟後端 schemas/tour.ts 的 MAX_IMAGES 一致
   const MAX_IMAGES = 6
 
   // 挑圖視窗：勾選的結果先放在 pickerSelected，按「確定」才套用到產品，按取消不會影響產品原本的圖片
