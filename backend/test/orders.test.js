@@ -163,6 +163,23 @@ describe('建立訂單', () => {
     assert.equal((await postOrder(orderInput([[tomorrow, 1]]))).status, 201);
   });
 
+  it('梯次 id 不分大小寫，不能用大小寫不同的 id 重複報名', async () => {
+    const departure = await createDeparture(await createTour(), { capacity: 25 });
+    const upperCase = { id: departure.id.toUpperCase() };
+
+    await assertOrderRejected(
+      orderInput([
+        [departure, 20],
+        [upperCase, 20],
+      ]),
+      /同一個梯次請合併成一筆/,
+    );
+    assert.equal(await bookedCount(departure), 0);
+
+    assert.equal((await postOrder(orderInput([[upperCase, 2]]))).status, 201);
+    assert.equal(await bookedCount(departure), 2);
+  });
+
   it('欄位格式錯誤時失敗', async () => {
     const departure = await createDeparture(await createTour(), { capacity: 100 });
     const item = { departure_id: departure.id, quantity: 1 };
