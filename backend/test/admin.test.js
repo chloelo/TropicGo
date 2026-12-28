@@ -445,10 +445,13 @@ describe('圖庫', () => {
 });
 
 describe('頁碼', () => {
-  it('頁碼是負數時不會回 500', { todo: '負數頁碼造成資料庫錯誤' }, async () => {
+  it('頁碼不是正整數時回傳第 1 頁', async () => {
     for (const path of ['/tours', '/coupons', '/orders', '/media']) {
-      const res = await send('GET', `${path}?page=-1`);
-      assert.ok(res.status < 500, `${path} 回 ${res.status}`);
+      for (const page of ['-1', '0', '1.5', 'abc']) {
+        const res = await send('GET', `${path}?page=${page}`);
+        assert.equal(res.status, 200, `${path}?page=${page}`);
+        assert.equal(res.body.meta.page, 1);
+      }
     }
   });
 });

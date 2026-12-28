@@ -1,13 +1,14 @@
 const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
 const imageStorage = require('../utils/imageStorage');
+const { parsePage } = require('../utils/pagination');
 
 const PAGE_SIZE = 24;
 
 const adminMediaController = {
   // GET /api/admin/media?page=1
   async getMediaList(req, res) {
-    const page = Number(req.query.page) || 1;
+    const page = parsePage(req.query.page);
     const [media, total] = await dataSource.getRepository('Media').findAndCount({
       order: { created_at: 'DESC' },
       skip: (page - 1) * PAGE_SIZE,

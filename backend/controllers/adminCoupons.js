@@ -1,12 +1,13 @@
 const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
+const { parsePage } = require('../utils/pagination');
 
 const PAGE_SIZE = 10;
 
 const adminCouponsController = {
   // GET /api/admin/coupons?page=1
   async getCoupons(req, res) {
-    const page = Number(req.query.page) || 1;
+    const page = parsePage(req.query.page);
     const couponRepo = dataSource.getRepository('Coupon');
 
     const [coupons, total] = await couponRepo.findAndCount({

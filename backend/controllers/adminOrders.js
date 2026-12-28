@@ -2,6 +2,7 @@ const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
 const { lockDepartures } = require('../utils/departures');
 const { ORDER_RELATIONS, toOrderResponse } = require('../utils/orders');
+const { parsePage } = require('../utils/pagination');
 
 const PAGE_SIZE = 10;
 
@@ -33,7 +34,7 @@ async function releaseSeats(manager, orderId) {
 const adminOrdersController = {
   // GET /api/admin/orders?page=1
   async getOrders(req, res) {
-    const page = Number(req.query.page) || 1;
+    const page = parsePage(req.query.page);
     const orderRepo = dataSource.getRepository('Order');
 
     const [orders, total] = await orderRepo.findAndCount({
