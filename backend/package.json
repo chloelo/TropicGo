@@ -6,6 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "dev": "nodemon ./app.js",
+    "test": "node --test \"test/**/*.test.js\"",
     "start": "node ./app.js",
     "seed": "node ./scripts/seed/index.js",
     "seed:neon": "node --env-file=.env.neon.local ./scripts/seed/index.js",

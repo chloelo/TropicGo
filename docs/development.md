@@ -9,6 +9,7 @@
 - [第一次啟動](#第一次啟動)
 - [平常開發](#平常開發)
 - [常用指令](#常用指令)
+- [API 測試](#api-測試)
 - [Seed 範例資料](#seed-範例資料)
 - [修改資料表（migration）](#修改資料表migration)
 - [梯次的規則](#梯次的規則)
@@ -136,6 +137,7 @@ docker compose up -d --build backend
 | --- | --- |
 | `dev` | 啟動開發伺服器，修改程式會自動重啟 |
 | `start` | 以一般模式啟動，修改程式不會自動重啟 |
+| `test` | 執行 API 測試，見 [API 測試](#api-測試) |
 | `seed` | 建立範例資料，見 [Seed 範例資料](#seed-範例資料) |
 | `seed:neon` | 對正式資料庫執行 `seed`，見[對正式資料庫執行指令](#對正式資料庫執行指令) |
 | `reset-password -- admin`／`-- demo` | 把帳號密碼重設成 `.env` 裡的值 |
@@ -156,6 +158,21 @@ docker compose up -d --build backend
 | `gen-api` | 依 `backend/openapi.yaml` 重新產生 API client |
 | `lint` | ESLint 檢查並自動修正 |
 | `format` | Prettier 格式化 |
+
+## API 測試
+
+```bash
+docker compose up -d postgres
+npm --prefix backend test
+```
+
+測試會啟動真的後端，透過 HTTP 呼叫 API，並直接查詢資料庫確認結果。
+
+- 每個測試檔使用自己的資料庫（`tropicgo_test_` 加上檔名），開始前建立、結束後刪除，不影響開發用的 `tropicgo`
+- 環境變數固定寫在 `backend/test/helpers/env.js`，不會使用 `.env` 的資料庫和 Cloudinary 帳號
+- 不連線到 Cloudinary，圖片上傳、匯入、刪除成功的情況需要手動測試
+- 權限和 id 格式的測試從 `openapi.yaml` 讀取 API 清單，新增 API 後更新文件就會自動涵蓋
+- 標記 `todo` 的測試是已知但尚未修正的問題，失敗時不影響整體結果
 
 ## Seed 範例資料
 
