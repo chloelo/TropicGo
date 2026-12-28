@@ -1,15 +1,19 @@
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const { dataSource } = require('../db/data-source');
-const config = require('../config');
-const { appError } = require('../utils/appError');
+import type { NextFunction, Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
+import jwt, { type SignOptions } from 'jsonwebtoken';
+import { dataSource } from '../db/data-source';
+import { AdminEntity } from '../entities/Admin';
+import * as config from '../config';
+import { appError } from '../utils/appError';
+import type { LoginInput } from '../schemas/auth';
+import type { BodyRequest } from '../types/request';
 
-const adminAuthController = {
+export const adminAuthController = {
   // POST /api/admin/auth/login
-  async login(req, res, next) {
+  async login(req: BodyRequest<LoginInput>, res: Response, next: NextFunction) {
     const { email, password } = req.body;
 
-    const adminRepo = dataSource.getRepository('Admin');
+    const adminRepo = dataSource.getRepository(AdminEntity);
     const admin = await adminRepo.findOneBy({ email });
     if (!admin) {
       return next(appError(400, '帳號或密碼錯誤'));
@@ -21,7 +25,7 @@ const adminAuthController = {
     }
 
     const token = jwt.sign({ id: admin.id }, config.get('secret.jwtSecret'), {
-      expiresIn: config.get('secret.jwtExpiresDay'),
+      expiresIn: config.get('secret.jwtExpiresDay') as SignOptions['expiresIn'],
     });
 
     res.json({
@@ -34,7 +38,7 @@ const adminAuthController = {
   },
 
   // GET /api/admin/auth/check
-  async check(req, res) {
+  async check(req: Request, res: Response) {
     res.json({
       status: 'success',
       data: {
@@ -46,5 +50,3 @@ const adminAuthController = {
     });
   },
 };
-
-module.exports = adminAuthController;

@@ -1,12 +1,14 @@
-const router = require('express').Router();
-const adminToursController = require('../controllers/adminTours');
-const adminDeparturesController = require('../controllers/adminDepartures');
-const isAuth = require('../middlewares/isAuth');
-const forbidDemo = require('../middlewares/forbidDemo');
-const validateBody = require('../middlewares/validateBody');
-const { tourSchema, tourUpdateSchema } = require('../schemas/tour');
-const { departureSchema } = require('../schemas/departure');
-const checkUuidParam = require('../middlewares/checkUuidParam');
+import { Router } from 'express';
+import { adminToursController } from '../controllers/adminTours';
+import { adminDeparturesController } from '../controllers/adminDepartures';
+import { isAuth } from '../middlewares/isAuth';
+import { forbidDemo } from '../middlewares/forbidDemo';
+import { validateBody } from '../middlewares/validateBody';
+import { tourSchema, tourUpdateSchema } from '../schemas/tour';
+import { departureSchema } from '../schemas/departure';
+import { checkUuidParam } from '../middlewares/checkUuidParam';
+
+const router = Router();
 
 router.param('id', checkUuidParam);
 
@@ -25,4 +27,4 @@ router.post(
   adminDeparturesController.postDeparture,
 );
 
-module.exports = router;
+export default router;

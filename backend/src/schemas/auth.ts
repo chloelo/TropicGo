@@ -10,3 +10,6 @@ export const loginSchema = z.object({
     .string({ error: '請輸入帳號密碼' })
     .refine((value) => value.trim() !== '', '請輸入帳號密碼'),
 });
+
+// 驗證後的資料型別
+export type LoginInput = z.infer<typeof loginSchema>;

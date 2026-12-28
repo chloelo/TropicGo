@@ -1,16 +1,23 @@
-const { customAlphabet } = require('nanoid');
-const { dataSource } = require('../db/data-source');
-const { appError } = require('../utils/appError');
-const { isCouponUsable } = require('../utils/coupons');
-const { getTaipeiToday, lockDepartures } = require('../utils/departures');
-const { ORDER_RELATIONS, toOrderResponse } = require('../utils/orders');
+import type { NextFunction, Response } from 'express';
+import { customAlphabet } from 'nanoid';
+import { dataSource } from '../db/data-source';
+import { CouponEntity, type Coupon } from '../entities/Coupon';
+import { OrderEntity } from '../entities/Order';
+import { OrderItemEntity } from '../entities/OrderItem';
+import { TourDepartureEntity } from '../entities/TourDeparture';
+import { appError, isAppError } from '../utils/appError';
+import { isCouponUsable } from '../utils/coupons';
+import { getTaipeiToday, lockDepartures } from '../utils/departures';
+import { ORDER_RELATIONS, toOrderResponse } from '../utils/orders';
+import type { OrderInput } from '../schemas/order';
+import type { BodyRequest, IdRequest } from '../types/request';
 
 // 訂單編號不含容易看錯的字元（0/O、1/I/L），客服人工對單時比較不會唸錯、抄錯
 const generateOrderNumber = customAlphabet('23456789ABCDEFGHJKMNPQRSTUVWXYZ', 10);
 
-const ordersController = {
+export const ordersController = {
   // POST /api/orders
-  async postOrder(req, res, next) {
+  async postOrder(req: BodyRequest<OrderInput>, res: Response, next: NextFunction) {
     const {
       customer_name,
       customer_email,
@@ -25,10 +32,10 @@ const ordersController = {
     try {
       // 整個建立訂單的過程包在 transaction 裡：中途任何一步丟錯，前面存的資料都會一起 rollback
       const savedOrder = await dataSource.transaction(async (manager) => {
-        const departureRepo = manager.getRepository('TourDeparture');
-        const orderRepo = manager.getRepository('Order');
-        const orderItemRepo = manager.getRepository('OrderItem');
-        const couponRepo = manager.getRepository('Coupon');
+        const departureRepo = manager.getRepository(TourDepartureEntity);
+        const orderRepo = manager.getRepository(OrderEntity);
+        const orderItemRepo = manager.getRepository(OrderItemEntity);
+        const couponRepo = manager.getRepository(CouponEntity);
 
         // 1. 鎖住訂單裡的梯次：其他同時下單的人要等這筆訂單完成，才讀得到更新後的已報名人數，不會超賣
         const departures = await lockDepartures(
@@ -74,7 +81,7 @@ const ordersController = {
         }
 
         // 3. 有帶優惠碼的話，驗證後套用折扣（percent 90 代表打 9 折，付原價的 90%）
-        let coupon = null;
+        let coupon: Coupon | null = null;
         let totalAmount = rawTotal;
         if (coupon_code) {
           coupon = await couponRepo.findOneBy({ code: coupon_code });
@@ -105,22 +112,22 @@ const ordersController = {
         return order;
       });
 
-      const orderRepo = dataSource.getRepository('Order');
-      const fullOrder = await orderRepo.findOne({
+      const orderRepo = dataSource.getRepository(OrderEntity);
+      const fullOrder = await orderRepo.findOneOrFail({
         where: { id: savedOrder.id },
         relations: ORDER_RELATIONS,
       });
 
       res.status(201).json({ status: 'success', data: toOrderResponse(fullOrder) });
     } catch (err) {
-      return next(err.status ? err : appError(500, '訂單建立失敗'));
+      return next(isAppError(err) ? err : appError(500, '訂單建立失敗'));
     }
   },
 
   // GET /api/orders/:id
-  async getOrder(req, res, next) {
+  async getOrder(req: IdRequest, res: Response, next: NextFunction) {
     const { id } = req.params;
-    const orderRepo = dataSource.getRepository('Order');
+    const orderRepo = dataSource.getRepository(OrderEntity);
     const order = await orderRepo.findOne({
       where: { id },
       relations: ORDER_RELATIONS,
@@ -131,11 +138,11 @@ const ordersController = {
 
   // POST /api/orders/:id/pay
   // 模擬付款（沒有串金流）：結帳時按「確認付款」，待付款的訂單改成已付款
-  async payOrder(req, res) {
+  async payOrder(req: IdRequest, res: Response) {
     const { id } = req.params;
 
     await dataSource.transaction(async (manager) => {
-      const orderRepo = manager.getRepository('Order');
+      const orderRepo = manager.getRepository(OrderEntity);
       // 鎖住訂單再檢查狀態，避免後台同時取消時，已取消的訂單被改成已付款
       const existing = await orderRepo.findOne({
         where: { id },
@@ -147,12 +154,10 @@ const ordersController = {
       await orderRepo.update(id, { status: 'PAID' });
     });
 
-    const updated = await dataSource.getRepository('Order').findOne({
+    const updated = await dataSource.getRepository(OrderEntity).findOneOrFail({
       where: { id },
       relations: ORDER_RELATIONS,
     });
     res.json({ status: 'success', data: toOrderResponse(updated) });
   },
 };
-
-module.exports = ordersController;

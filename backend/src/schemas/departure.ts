@@ -11,3 +11,7 @@ export const departureSchema = z.object({
 
 // PATCH /api/admin/departures/:id：只檢查有送的欄位
 export const departureUpdateSchema = departureSchema.partial();
+
+// 驗證後的資料型別
+export type DepartureInput = z.infer<typeof departureSchema>;
+export type DepartureUpdate = z.infer<typeof departureUpdateSchema>;

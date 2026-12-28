@@ -23,3 +23,8 @@ export const couponUpdateSchema = couponSchema.partial();
 export const couponCheckSchema = z.object({
   code: requiredString({ required: '請輸入優惠碼' }),
 });
+
+// 驗證後的資料型別
+export type CouponInput = z.infer<typeof couponSchema>;
+export type CouponUpdate = z.infer<typeof couponUpdateSchema>;
+export type CouponCheckInput = z.infer<typeof couponCheckSchema>;

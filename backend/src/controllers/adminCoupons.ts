@@ -1,14 +1,18 @@
-const { dataSource } = require('../db/data-source');
-const { appError } = require('../utils/appError');
-const { parsePage } = require('../utils/pagination');
+import type { NextFunction, Request, Response } from 'express';
+import { dataSource } from '../db/data-source';
+import { CouponEntity } from '../entities/Coupon';
+import { appError } from '../utils/appError';
+import { parsePage } from '../utils/pagination';
+import type { CouponInput, CouponUpdate } from '../schemas/coupon';
+import type { BodyRequest, IdRequest } from '../types/request';
 
 const PAGE_SIZE = 10;
 
-const adminCouponsController = {
+export const adminCouponsController = {
   // GET /api/admin/coupons?page=1
-  async getCoupons(req, res) {
+  async getCoupons(req: Request, res: Response) {
     const page = parsePage(req.query.page);
-    const couponRepo = dataSource.getRepository('Coupon');
+    const couponRepo = dataSource.getRepository(CouponEntity);
 
     const [coupons, total] = await couponRepo.findAndCount({
       order: { due_date: 'DESC' },
@@ -24,10 +28,10 @@ const adminCouponsController = {
   },
 
   // POST /api/admin/coupons
-  async postCoupon(req, res, next) {
+  async postCoupon(req: BodyRequest<CouponInput>, res: Response, next: NextFunction) {
     const { title, code, percent, due_date, is_enabled } = req.body;
 
-    const couponRepo = dataSource.getRepository('Coupon');
+    const couponRepo = dataSource.getRepository(CouponEntity);
     const existing = await couponRepo.findOneBy({ code });
     if (existing) return next(appError(400, '此優惠碼已存在'));
 
@@ -43,9 +47,9 @@ const adminCouponsController = {
   },
 
   // PATCH /api/admin/coupons/:id
-  async patchCoupon(req, res, next) {
+  async patchCoupon(req: IdRequest<CouponUpdate>, res: Response, next: NextFunction) {
     const { id } = req.params;
-    const couponRepo = dataSource.getRepository('Coupon');
+    const couponRepo = dataSource.getRepository(CouponEntity);
     const existing = await couponRepo.findOneBy({ id });
     if (!existing) return next(appError(400, '優惠券不存在'));
 
@@ -64,9 +68,9 @@ const adminCouponsController = {
   },
 
   // DELETE /api/admin/coupons/:id
-  async deleteCoupon(req, res, next) {
+  async deleteCoupon(req: IdRequest, res: Response, next: NextFunction) {
     const { id } = req.params;
-    const couponRepo = dataSource.getRepository('Coupon');
+    const couponRepo = dataSource.getRepository(CouponEntity);
     const existing = await couponRepo.findOneBy({ id });
     if (!existing) return next(appError(400, '優惠券不存在'));
 
@@ -79,5 +83,3 @@ const adminCouponsController = {
     res.json({ status: 'success', data: null });
   },
 };
-
-module.exports = adminCouponsController;

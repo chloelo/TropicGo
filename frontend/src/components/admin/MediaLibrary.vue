@@ -12,7 +12,7 @@
   import { tableButton, tableDeleteButton } from '@/utils/table-buttons'
   import { imageUrl } from '@/utils/image-url'
 
-  // 跟後端 middlewares/uploadImage.js 的限制一致。前端先檢查，不合格的檔案不用上傳就能看到錯誤
+  // 跟後端 middlewares/uploadImage.ts 的限制一致。前端先檢查，不合格的檔案不用上傳就能看到錯誤
   const ACCEPT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
   const MAX_FILE_SIZE = 5 * 1024 * 1024
 

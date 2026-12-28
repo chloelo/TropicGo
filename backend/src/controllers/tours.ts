@@ -1,18 +1,23 @@
-const { MoreThan } = require('typeorm');
-const { dataSource } = require('../db/data-source');
-const { appError } = require('../utils/appError');
-const { getTaipeiToday } = require('../utils/departures');
+import type { NextFunction, Request, Response } from 'express';
+import { MoreThan, type FindOptionsWhere } from 'typeorm';
+import { dataSource } from '../db/data-source';
+import { RegionEntity } from '../entities/Region';
+import { TourEntity, type Tour } from '../entities/Tour';
+import { TourDepartureEntity } from '../entities/TourDeparture';
+import { appError } from '../utils/appError';
+import { getTaipeiToday } from '../utils/departures';
+import type { IdRequest } from '../types/request';
 
-const toursController = {
+export const toursController = {
   // GET /api/tours?region=asia
-  async getTours(req, res, next) {
+  async getTours(req: Request, res: Response, next: NextFunction) {
     const { region } = req.query;
-    const tourRepo = dataSource.getRepository('Tour');
+    const tourRepo = dataSource.getRepository(TourEntity);
 
-    const where = { is_enabled: true };
+    const where: FindOptionsWhere<Tour> = { is_enabled: true };
     if (region) {
-      const regionRepo = dataSource.getRepository('Region');
-      const regionEntity = await regionRepo.findOneBy({ slug: region });
+      const regionRepo = dataSource.getRepository(RegionEntity);
+      const regionEntity = await regionRepo.findOneBy({ slug: String(region) });
       if (!regionEntity) return next(appError(400, '地區不存在'));
       where.region = { id: regionEntity.id };
     }
@@ -28,9 +33,9 @@ const toursController = {
   },
 
   // GET /api/tours/:id
-  async getTour(req, res, next) {
+  async getTour(req: IdRequest, res: Response, next: NextFunction) {
     const { id } = req.params;
-    const tourRepo = dataSource.getRepository('Tour');
+    const tourRepo = dataSource.getRepository(TourEntity);
     const tour = await tourRepo.findOne({
       where: { id, is_enabled: true },
       relations: { region: true, images: true },
@@ -39,7 +44,7 @@ const toursController = {
     if (!tour) return next(appError(400, '行程不存在'));
 
     // 只列出還能報名的梯次（開放中、出發日期在今天之後），額滿的也列出來讓客人知道
-    const departures = await dataSource.getRepository('TourDeparture').find({
+    const departures = await dataSource.getRepository(TourDepartureEntity).find({
       where: { tour: { id }, is_enabled: true, departure_date: MoreThan(getTaipeiToday()) },
       order: { departure_date: 'ASC' },
     });
@@ -59,5 +64,3 @@ const toursController = {
     });
   },
 };
-
-module.exports = toursController;

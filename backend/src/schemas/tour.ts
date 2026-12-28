@@ -38,3 +38,7 @@ export const tourSchema = z.object({
 
 // PATCH /api/admin/tours/:id：只檢查有送的欄位，images 有送的話整批替換
 export const tourUpdateSchema = tourSchema.partial();
+
+// 驗證後的資料型別
+export type TourInput = z.infer<typeof tourSchema>;
+export type TourUpdate = z.infer<typeof tourUpdateSchema>;

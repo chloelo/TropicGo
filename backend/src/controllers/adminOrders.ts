@@ -1,41 +1,49 @@
-const { dataSource } = require('../db/data-source');
-const { appError } = require('../utils/appError');
-const { lockDepartures } = require('../utils/departures');
-const { ORDER_RELATIONS, toOrderResponse } = require('../utils/orders');
-const { parsePage } = require('../utils/pagination');
+import type { NextFunction, Request, Response } from 'express';
+import type { EntityManager } from 'typeorm';
+import { dataSource } from '../db/data-source';
+import { OrderEntity } from '../entities/Order';
+import { OrderItemEntity } from '../entities/OrderItem';
+import { TourDepartureEntity } from '../entities/TourDeparture';
+import { appError, isAppError } from '../utils/appError';
+import { lockDepartures } from '../utils/departures';
+import { ORDER_RELATIONS, toOrderResponse } from '../utils/orders';
+import { parsePage } from '../utils/pagination';
+import type { OrderStatusInput } from '../schemas/order';
+import type { IdRequest } from '../types/request';
 
 const PAGE_SIZE = 10;
 
 /**
  * 訂單取消後，把明細報名的人數從梯次的已報名人數扣回去。
  * 加入梯次功能前建立的明細沒有梯次，直接略過
- * @param {import('typeorm').EntityManager} manager
- * @param {string} orderId
  */
-async function releaseSeats(manager, orderId) {
-  const items = await manager.getRepository('OrderItem').find({
+async function releaseSeats(manager: EntityManager, orderId: string) {
+  const items = await manager.getRepository(OrderItemEntity).find({
     where: { order: { id: orderId } },
     relations: { departure: true },
   });
-  const bookedItems = items.filter((item) => item.departure);
+  const bookedItems = items.flatMap(({ departure, quantity }) =>
+    departure ? [{ departureId: departure.id, quantity }] : [],
+  );
   const departures = await lockDepartures(
     manager,
-    bookedItems.map((item) => item.departure.id),
+    bookedItems.map((item) => item.departureId),
   );
 
-  const departureRepo = manager.getRepository('TourDeparture');
+  const departureRepo = manager.getRepository(TourDepartureEntity);
   for (const item of bookedItems) {
-    const departure = departures.get(item.departure.id);
+    // 明細的梯次有外鍵，一定找得到
+    const departure = departures.get(item.departureId)!;
     departure.booked_count -= item.quantity;
     await departureRepo.update(departure.id, { booked_count: departure.booked_count });
   }
 }
 
-const adminOrdersController = {
+export const adminOrdersController = {
   // GET /api/admin/orders?page=1
-  async getOrders(req, res) {
+  async getOrders(req: Request, res: Response) {
     const page = parsePage(req.query.page);
-    const orderRepo = dataSource.getRepository('Order');
+    const orderRepo = dataSource.getRepository(OrderEntity);
 
     const [orders, total] = await orderRepo.findAndCount({
       relations: ORDER_RELATIONS,
@@ -52,13 +60,13 @@ const adminOrdersController = {
   },
 
   // PATCH /api/admin/orders/:id/status  { status: 'PAID' }
-  async updateStatus(req, res, next) {
+  async updateStatus(req: IdRequest<OrderStatusInput>, res: Response, next: NextFunction) {
     const { id } = req.params;
     const { status } = req.body;
 
     try {
       await dataSource.transaction(async (manager) => {
-        const orderRepo = manager.getRepository('Order');
+        const orderRepo = manager.getRepository(OrderEntity);
         // 鎖住訂單：同時送出兩次取消時，第二次要等第一次完成，才不會把名額釋出兩次
         const existing = await orderRepo.findOne({
           where: { id },
@@ -79,11 +87,11 @@ const adminOrdersController = {
         if (status === 'CANCELLED') await releaseSeats(manager, id);
       });
     } catch (err) {
-      return next(err.status ? err : appError(500, '訂單狀態更新失敗'));
+      return next(isAppError(err) ? err : appError(500, '訂單狀態更新失敗'));
     }
 
-    const orderRepo = dataSource.getRepository('Order');
-    const updated = await orderRepo.findOne({
+    const orderRepo = dataSource.getRepository(OrderEntity);
+    const updated = await orderRepo.findOneOrFail({
       where: { id },
       relations: ORDER_RELATIONS,
     });
@@ -91,5 +99,3 @@ const adminOrdersController = {
     res.json({ status: 'success', data: toOrderResponse(updated) });
   },
 };
-
-module.exports = adminOrdersController;

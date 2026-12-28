@@ -1,5 +1,6 @@
-const multer = require('multer');
-const { appError } = require('../utils/appError');
+import type { NextFunction, Request, Response } from 'express';
+import multer from 'multer';
+import { appError, isAppError } from '../utils/appError';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -21,7 +22,7 @@ const upload = multer({
   },
 }).single('image');
 
-const MULTER_MESSAGES = {
+const MULTER_MESSAGES: Partial<Record<multer.ErrorCode, string>> = {
   LIMIT_FILE_SIZE: '圖片不能超過 5MB',
   LIMIT_FILE_COUNT: '一次只能上傳一張圖片',
   LIMIT_FIELD_COUNT: '請只上傳圖片檔案',
@@ -29,17 +30,15 @@ const MULTER_MESSAGES = {
 };
 
 /** 接收 multipart/form-data 的 image 欄位，檔案放在 req.file。沒有檔案時回 400 */
-function uploadImage(req, res, next) {
-  upload(req, res, (err) => {
+export function uploadImage(req: Request, res: Response, next: NextFunction) {
+  upload(req, res, (err: unknown) => {
     if (err instanceof multer.MulterError) {
       return next(appError(400, MULTER_MESSAGES[err.code] ?? '圖片上傳格式錯誤'));
     }
-    if (err?.status) return next(err);
+    if (isAppError(err)) return next(err);
     // 其他錯誤來自解析 multipart 內容（例如請求被截斷），是請求本身的問題，不是伺服器錯誤
     if (err) return next(appError(400, '圖片上傳格式錯誤'));
     if (!req.file) return next(appError(400, '請選擇要上傳的圖片'));
     next();
   });
 }
-
-module.exports = uploadImage;

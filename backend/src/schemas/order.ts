@@ -54,3 +54,7 @@ export const orderSchema = z.object({
 export const orderStatusSchema = z.object({
   status: z.enum(ORDER_STATUSES, { error: `狀態必須是 ${ORDER_STATUSES.join('/')} 其中之一` }),
 });
+
+// 驗證後的資料型別
+export type OrderInput = z.infer<typeof orderSchema>;
+export type OrderStatusInput = z.infer<typeof orderStatusSchema>;

@@ -1,15 +1,20 @@
-const { dataSource } = require('../db/data-source');
-const { appError } = require('../utils/appError');
-const imageStorage = require('../utils/imageStorage');
-const { parsePage } = require('../utils/pagination');
+import type { NextFunction, Request, Response } from 'express';
+import { dataSource } from '../db/data-source';
+import { MediaEntity } from '../entities/Media';
+import { TourImageEntity } from '../entities/TourImage';
+import { appError } from '../utils/appError';
+import * as imageStorage from '../utils/imageStorage';
+import { parsePage } from '../utils/pagination';
+import type { ImportMediaInput } from '../schemas/media';
+import type { BodyRequest, IdRequest } from '../types/request';
 
 const PAGE_SIZE = 24;
 
-const adminMediaController = {
+export const adminMediaController = {
   // GET /api/admin/media?page=1
-  async getMediaList(req, res) {
+  async getMediaList(req: Request, res: Response) {
     const page = parsePage(req.query.page);
-    const [media, total] = await dataSource.getRepository('Media').findAndCount({
+    const [media, total] = await dataSource.getRepository(MediaEntity).findAndCount({
       order: { created_at: 'DESC' },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
@@ -23,28 +28,30 @@ const adminMediaController = {
   },
 
   // POST /api/admin/media（multipart/form-data，欄位 image）
-  async uploadMedia(req, res) {
-    const uploaded = await imageStorage.uploadBuffer(req.file.buffer, req.file.originalname);
-    const media = await dataSource.getRepository('Media').save(uploaded);
+  async uploadMedia(req: Request, res: Response) {
+    // uploadImage 已經確認有檔案
+    const { buffer, originalname } = req.file!;
+    const uploaded = await imageStorage.uploadBuffer(buffer, originalname);
+    const media = await dataSource.getRepository(MediaEntity).save(uploaded);
     res.status(201).json({ status: 'success', data: media });
   },
 
   // POST /api/admin/media/import  { url }
-  async importMedia(req, res) {
+  async importMedia(req: BodyRequest<ImportMediaInput>, res: Response) {
     const uploaded = await imageStorage.uploadFromUrl(req.body.url);
-    const media = await dataSource.getRepository('Media').save(uploaded);
+    const media = await dataSource.getRepository(MediaEntity).save(uploaded);
     res.status(201).json({ status: 'success', data: media });
   },
 
   // DELETE /api/admin/media/:id
-  async deleteMedia(req, res, next) {
+  async deleteMedia(req: IdRequest, res: Response, next: NextFunction) {
     const { id } = req.params;
-    const mediaRepo = dataSource.getRepository('Media');
+    const mediaRepo = dataSource.getRepository(MediaEntity);
     const media = await mediaRepo.findOneBy({ id });
     if (!media) return next(appError(400, '圖片不存在'));
 
     // 有產品使用中的圖片不能刪除，否則產品頁會破圖。錯誤訊息列出使用中的產品名稱
-    const usages = await dataSource.getRepository('TourImage').find({
+    const usages = await dataSource.getRepository(TourImageEntity).find({
       where: { url: media.url },
       relations: { tour: true },
     });
@@ -60,5 +67,3 @@ const adminMediaController = {
     res.json({ status: 'success', data: null });
   },
 };
-
-module.exports = adminMediaController;
