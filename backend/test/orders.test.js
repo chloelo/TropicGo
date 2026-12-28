@@ -312,6 +312,20 @@ describe('後台更新訂單狀態', () => {
     assert.equal(reopened.body.message, '已取消的訂單不能改回其他狀態');
   });
 
+  it('已完成的訂單不能取消，名額不變', async () => {
+    const { token } = await createAdmin();
+    const departure = await createDeparture(await createTour());
+    const { id } = (await postOrder(orderInput([[departure, 2]]))).body.data;
+    await query(`UPDATE orders SET status = 'COMPLETED' WHERE id = $1`, [id]);
+
+    const res = await cancelOrder(id, token);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.message, '已完成的訂單不能取消');
+    const [order] = await query('SELECT status FROM orders WHERE id = $1', [id]);
+    assert.equal(order.status, 'COMPLETED');
+    assert.equal(await bookedCount(departure), 2);
+  });
+
   it('同時取消兩次，名額只釋出一次', async () => {
     const { token } = await createAdmin();
     const departure = await createDeparture(await createTour(), { booked_count: 5 });

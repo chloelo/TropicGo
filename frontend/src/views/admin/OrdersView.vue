@@ -32,12 +32,16 @@
     (status) => ({ label: STATUS_LABEL[status], value: status }),
   )
 
-  // 已取消的訂單已經釋出名額，不能改回其他狀態（後端也會擋），其他選項設成不能選
-  const statusOptions = computed(() =>
-    dialogOptions.value.data?.status === 'CANCELLED'
-      ? STATUS_OPTIONS.map((option) => ({ ...option, disabled: option.value !== 'CANCELLED' }))
-      : STATUS_OPTIONS,
-  )
+  // 停用不允許的狀態：已取消的訂單不能改回其他狀態，已完成的訂單不能取消
+  const statusOptions = computed(() => {
+    const current = dialogOptions.value.data?.status
+    return STATUS_OPTIONS.map((option) => ({
+      ...option,
+      disabled:
+        (current === 'CANCELLED' && option.value !== 'CANCELLED') ||
+        (current === 'COMPLETED' && option.value === 'CANCELLED'),
+    }))
+  })
 
   const message = useMessage()
   const authStore = useAdminAuthStore()

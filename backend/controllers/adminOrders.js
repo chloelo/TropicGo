@@ -69,6 +69,10 @@ const adminOrdersController = {
         if (existing.status === 'CANCELLED') {
           throw appError(400, '已取消的訂單不能改回其他狀態');
         }
+        // 已完成代表行程已結束，取消會釋出已使用的名額
+        if (existing.status === 'COMPLETED' && status === 'CANCELLED') {
+          throw appError(400, '已完成的訂單不能取消');
+        }
 
         await orderRepo.update(id, { status });
         if (status === 'CANCELLED') await releaseSeats(manager, id);

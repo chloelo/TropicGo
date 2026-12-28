@@ -1023,7 +1023,7 @@ paths:
       tags: [Admin Orders]
       operationId: adminUpdateOrderStatus
       summary: 更新訂單狀態
-      description: 改成已取消時會釋出名額；已取消的訂單不能改回其他狀態（回 400）
+      description: 改成已取消時會釋出名額；已取消的訂單不能改回其他狀態，已完成的訂單不能取消（回 400）
       security: [{ bearerAuth: [] }]
       parameters:
         - name: id

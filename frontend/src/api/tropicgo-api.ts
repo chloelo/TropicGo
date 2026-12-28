@@ -1141,7 +1141,7 @@ export class Api<SecurityDataType extends unknown> extends HttpClient<SecurityDa
       }),
 
     /**
-     * @description 改成已取消時會釋出名額；已取消的訂單不能改回其他狀態（回 400）
+     * @description 改成已取消時會釋出名額；已取消的訂單不能改回其他狀態，已完成的訂單不能取消（回 400）
      *
      * @tags Admin Orders
      * @name AdminUpdateOrderStatus
